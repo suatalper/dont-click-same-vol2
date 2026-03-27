@@ -19,6 +19,7 @@
   --animate-marquee: marquee 120s linear infinite;
   --animate-pulse-fast: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   --animate-shake: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-shake-infinite: shake 0.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
 
   @keyframes float {
     0%,

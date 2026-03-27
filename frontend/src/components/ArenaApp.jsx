@@ -156,6 +156,49 @@ export default function ArenaApp() {
 
   const progressPercent = Math.max(0, (timeLeft / maxTime) * 100);
   const isHost = room.host === socket.id;
+  const me = room.players.find(p => p.id === socket.id);
+
+  let barColorClass = "bg-[#00ff9d]"; // Green
+  let panicClass = "";
+  
+  if (roundState === 'active') {
+    if (progressPercent <= 30) {
+      barColorClass = "bg-neoError";
+      panicClass = "animate-pulse shadow-[0_0_30px_rgba(255,110,132,0.8)] text-neoError";
+    } else if (progressPercent <= 70) {
+      barColorClass = "bg-[#fffeac]"; // Yellow
+    }
+  }
+
+  const isShakingContainer = roundState === 'active' && timeLeft > 0 && timeLeft <= 2000;
+
+  const playHoverSound = () => {
+    if (roundState !== 'active' || (me && me.lockedKey)) return;
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(600, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.1);
+    } catch(e) {}
+  };
+
+  const getAvatarFace = (isLocked, pState) => {
+    if (pState !== 'active') return "😎"; // Calm outside round
+    if (isLocked) return "🔒"; // Locked in
+    
+    if (progressPercent <= 30) return "😱"; // Panic
+    if (progressPercent <= 70) return "😰"; // Sweating
+    return "😐"; // Calm
+  };
 
   // Sorting for leaderboard
   const sortedPlayers = [...room.players].sort((a, b) => b.score - a.score);
@@ -274,7 +317,7 @@ export default function ArenaApp() {
   }
 
   return (
-    <div className="flex flex-col h-[90vh] md:h-full items-center justify-between w-full py-2 md:py-8 max-w-[100vw] overflow-x-hidden">
+    <div className={`flex flex-col h-[90vh] md:h-full items-center justify-between w-full py-2 md:py-8 max-w-[100vw] overflow-x-hidden ${isShakingContainer ? 'animate-shake-infinite' : ''} transition-colors duration-500`}>
       
       {/* Top Header / Timer */}
       <div className="w-full flex justify-between items-center px-6 md:px-12 mb-4 md:mb-0 relative">
@@ -294,11 +337,18 @@ export default function ArenaApp() {
       </div>
 
       {roundState !== 'waiting' && (
-        <div className="w-full max-w-4xl h-4 md:h-8 bg-neoSurface rounded-full overflow-hidden border-2 border-neoPrimary/30 shadow-[0_0_20px_rgba(255,124,245,0.2)] mb-4 px-4 md:px-0">
-          <div 
-            className={`h-full transition-all duration-75 ease-linear ${roundState === 'pre_round' ? 'bg-neoTertiary' : 'bg-linear-to-r from-neoSecondary via-neoPrimary to-neoError'}`}
-            style={{ width: `${(roundState === 'active' || roundState === 'pre_round') ? progressPercent : (roundState === 'reveal' ? 0 : 100)}%` }}
-          />
+        <div className="w-full flex items-center justify-center gap-4 mb-4 px-4 md:px-12">
+          <div className="flex-1 max-w-4xl h-4 md:h-8 bg-neoSurface rounded-full overflow-hidden border-2 border-neoPrimary/30 shadow-[0_0_20px_rgba(255,124,245,0.2)]">
+            <div 
+              className={`h-full transition-all duration-75 ease-linear ${roundState === 'pre_round' ? 'bg-neoTertiary' : barColorClass}`}
+              style={{ width: `${(roundState === 'active' || roundState === 'pre_round') ? progressPercent : (roundState === 'reveal' ? 0 : 100)}%` }}
+            />
+          </div>
+          {(roundState === 'active' || roundState === 'pre_round') && (
+            <div className={`font-display font-black text-2xl md:text-4xl tabular-nums w-20 text-right ${panicClass ? panicClass : 'text-white'}`}>
+              {(timeLeft / 1000).toFixed(1)}s
+            </div>
+          )}
         </div>
       )}
 
@@ -307,23 +357,37 @@ export default function ArenaApp() {
         {roundState === 'pre_round' ? (
            renderVisualKeyboard()
         ) : (
-          <div className="glass-hud p-6 md:p-16 rounded-[3rem] border justify-center border-neoSecondary/20 shadow-[0_0_50px_rgba(0,251,251,0.1)] flex flex-wrap gap-4 max-w-[95vw] md:max-w-2xl transform md:rotate-x-12 perspective-1000">
-            {roundState !== 'waiting' && activeKeys.map(k => {
-              let stateClasses = "bg-neoSurface text-neoTertiary/50 border-neoSurface border-2 opacity-50"; // default dead
-              
-              if (roundState === 'active') {
-                 stateClasses = "bg-neoBg text-neoSecondary border-neoSecondary border-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.8)] animate-pulse-fast font-bold scale-110";
-              } else if (roundState === 'reveal') {
-                 stateClasses = "bg-neoBg text-white border-neoPrimary border-2";
-              }
-              
-              return (
-                <div key={k} className={`w-14 h-14 md:w-20 md:h-20 rounded-2xl flex items-center justify-center text-2xl md:text-3xl font-display transition-all duration-300 ${stateClasses}`}>
-                  {k}
-                </div>
-              );
-            })}
-            {roundState === 'waiting' && <span className="text-neoTertiary font-body animate-pulse">{t('waitingForHost')}</span>}
+          <div className="relative w-full max-w-[95vw] md:max-w-2xl">
+            {roundState === 'active' && me?.lockedKey && typeof me.lockedKey === 'boolean' && (
+               <div className="absolute inset-0 z-50 flex items-center justify-center bg-neoBg/60 backdrop-blur-md rounded-[3rem] animate-[slideDown_0.3s_ease-out]">
+                 <div className="text-7xl md:text-9xl animate-[float_3s_ease-in-out_infinite] drop-shadow-[0_0_40px_rgba(255,254,172,0.8)] filter brightness-125">
+                   🔒
+                 </div>
+               </div>
+            )}
+            <div className={`glass-hud p-6 md:p-16 rounded-[3rem] border justify-center shadow-[0_0_50px_rgba(0,251,251,0.1)] flex flex-wrap gap-4 transform md:rotate-x-12 perspective-1000 ${panicClass ? 'border-neoError' : 'border-neoSecondary/20'}`}>
+              {roundState !== 'waiting' && activeKeys.map(k => {
+                let stateClasses = "bg-neoSurface text-neoTertiary/50 border-neoSurface border-2 opacity-50"; // default dead
+                
+                if (roundState === 'active') {
+                   stateClasses = "bg-neoBg text-neoSecondary border-neoSecondary border-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.8)] animate-pulse-fast font-bold scale-110";
+                } else if (roundState === 'reveal') {
+                   stateClasses = "bg-neoBg text-white border-neoPrimary border-2";
+                }
+                
+                return (
+                  <div 
+                    key={k} 
+                    onMouseEnter={playHoverSound}
+                    onClick={() => { if(roundState === 'active' && !me?.lockedKey) socket.emit('key_pressed', k); }}
+                    className={`w-14 h-14 md:w-20 md:h-20 rounded-2xl flex items-center justify-center text-2xl md:text-3xl font-display transition-all duration-300 ${stateClasses} ${roundState === 'active' && !me?.lockedKey ? 'cursor-pointer hover:bg-white hover:text-black hover:scale-125 hover:shadow-[0_0_20px_rgba(255,255,255,0.8)] z-10' : ''}`}
+                  >
+                    {k}
+                  </div>
+                );
+              })}
+              {roundState === 'waiting' && <span className="text-neoTertiary font-body animate-pulse">{t('waitingForHost')}</span>}
+            </div>
           </div>
         )}
       </div>
@@ -352,10 +416,14 @@ export default function ArenaApp() {
               
               {/* Floating Reveal Points Animation */}
               {showPointsAnim && (
-                 <div className={`absolute -top-12 font-display font-black text-2xl md:text-3xl animate-[float_2s_ease-out_forwards] z-50 ${p.pointsDelta > 0 ? 'text-[#00ff9d] drop-shadow-[0_0_10px_rgba(0,255,157,0.8)]' : 'text-neoError drop-shadow-[0_0_10px_rgba(255,110,132,0.8)]'}`}>
+                 <div className={`absolute -top-12 font-display font-black text-2xl md:text-3xl animate-[floatUpFade_2s_ease-out_forwards] z-50 ${p.pointsDelta > 0 ? 'text-[#00ff9d] drop-shadow-[0_0_10px_rgba(0,255,157,0.8)]' : 'text-neoError drop-shadow-[0_0_10px_rgba(255,110,132,0.8)]'}`}>
                    {p.pointsDelta > 0 ? '+' : ''}{p.pointsDelta}
                  </div>
               )}
+
+              <div className="text-3xl mb-1 mt-1 transform group-hover:scale-110 transition-transform">
+                 {getAvatarFace(p.lockedKey, roundState)}
+              </div>
 
               <div className="text-sm md:text-base font-display font-bold z-10 w-[90%] truncate text-center mb-1">{p.nickname || p.id.slice(0,3)}</div>
               
@@ -371,7 +439,9 @@ export default function ArenaApp() {
               </div>
 
               {p.lockedKey !== null && typeof p.lockedKey === 'boolean' && roundState === 'active' && (
-                <div className="absolute bottom-2 text-xs uppercase tracking-widest font-display font-bold text-neoSecondary">{t('locked')}</div>
+                <div className="absolute top-[-15px] right-[-15px] text-3xl drop-shadow-[0_0_15px_rgba(0,0,0,0.8)] animate-[slideDown_0.3s_ease-out] z-50">
+                  🔒
+                </div>
               )}
               {p.eliminated && roundState === 'reveal' && (
                 <div className="absolute inset-0 flex items-center justify-center bg-neoError/30 pointer-events-none rounded-4xl">
