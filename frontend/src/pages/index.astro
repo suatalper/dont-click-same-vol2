@@ -116,20 +116,20 @@ import '../styles/global.css';
     <script>
       const btnCreate = document.getElementById('btn-create-game');
       const btnJoin = document.getElementById('btn-join-game');
-      const roomCodeInput = document.getElementById('room-code-input');
-      const nicknameInput = document.getElementById('nickname-input');
+      const roomCodeInput = document.getElementById('room-code-input') as HTMLInputElement | null;
+      const nicknameInput = document.getElementById('nickname-input') as HTMLInputElement | null;
       const errorToast = document.getElementById('error-toast');
       const errorToastMessage = document.getElementById('error-toast-message');
 
       // Auto-uppercase room code input
       if (roomCodeInput) {
         roomCodeInput.addEventListener('input', () => {
-          /** @type {HTMLInputElement} */ (roomCodeInput).value = 
-            /** @type {HTMLInputElement} */ (roomCodeInput).value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          roomCodeInput.value = 
+            roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
         });
       }
 
-      function showError(message) {
+      function showError(message: string) {
         if (errorToastMessage && errorToast) {
           errorToastMessage.textContent = message;
           errorToast.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-4');
@@ -142,7 +142,7 @@ import '../styles/global.css';
       }
 
       function getNickname() {
-        const val = /** @type {HTMLInputElement} */ (nicknameInput)?.value?.trim();
+        const val = nicknameInput?.value?.trim();
         return val || `Player${Math.floor(Math.random() * 999)}`;
       }
 
@@ -156,7 +156,7 @@ import '../styles/global.css';
 
       // JOIN GAME — validate code, then navigate to lobby with code
       btnJoin?.addEventListener('click', () => {
-        const code = /** @type {HTMLInputElement} */ (roomCodeInput)?.value?.trim().toUpperCase();
+        const code = roomCodeInput?.value?.trim().toUpperCase();
         if (!code || code.length < 4) {
           showError('Please enter a valid Room Code (4-6 characters).');
           roomCodeInput?.focus();
@@ -170,7 +170,7 @@ import '../styles/global.css';
       });
 
       // Allow Enter key on room code input
-      roomCodeInput?.addEventListener('keydown', (e) => {
+      roomCodeInput?.addEventListener('keydown', (e: KeyboardEvent) => {
         if (e.key === 'Enter') {
           btnJoin?.click();
         }
