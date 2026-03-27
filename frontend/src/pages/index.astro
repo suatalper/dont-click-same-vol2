@@ -1,0 +1,40 @@
+---
+import '../styles/global.css';
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Don't Click Same!</title>
+  </head>
+  <body class="relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
+    
+    <!-- Abstract Background Elements -->
+    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+      <div class="absolute top-20 left-20 w-32 h-32 bg-neoSecondary rounded-full mix-blend-screen filter blur-2xl opacity-40 animate-float"></div>
+      <div class="absolute bottom-40 right-20 w-48 h-48 bg-neoPrimary rounded-full mix-blend-screen filter blur-[60px] opacity-40 animate-float-delayed"></div>
+      <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[80vw] h-[80vw] md:w-[40vw] md:h-[40vw] bg-neoTertiary rounded-[100px] mix-blend-screen filter blur-[100px] opacity-10 animate-float"></div>
+    </div>
+
+    <!-- Main Content Hero -->
+    <main class="relative z-10 flex flex-col items-center justify-center text-center px-4">
+      <h1 class="font-display font-extrabold text-6xl md:text-8xl italic text-transparent bg-clip-text bg-linear-to-br from-neoSecondary via-white to-neoPrimary mb-4 transform -rotate-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.5)]">
+        Don't Click Same!
+      </h1>
+      
+      <p class="text-neoTertiary font-body text-xl md:text-2xl max-w-lg mb-12 opacity-90 drop-shadow-md">
+        The ultimate test of random speed. Pick a key. Don't match with anyone else. Survive the chaos!
+      </p>
+
+      <a href="/lobby" class="neo-button-primary text-2xl px-12 py-5 shadow-[0_0_40px_rgba(255,124,245,0.4)]">
+        START NOW
+      </a>
+    </main>
+    
+    <div class="absolute bottom-8 text-center w-full text-neoSurface-variant text-sm font-body opacity-60">
+      Arcade Action &bull; Neo-Whimsical UI &bull; Fast Paced Multiplayer
+    </div>
+  </body>
+</html>

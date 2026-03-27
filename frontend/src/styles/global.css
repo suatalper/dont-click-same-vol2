@@ -1,0 +1,89 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Spline+Sans:wght@400;500;600;700;800&display=swap");
+
+@import "tailwindcss";
+
+@theme {
+  --color-neoBg: #1b0425;
+  --color-neoPrimary: #ff7cf5;
+  --color-neoPrimaryDim: #ff51fa;
+  --color-neoSecondary: #00fbfb;
+  --color-neoTertiary: #fffeac;
+  --color-neoSurface: #391647;
+  --color-neoError: #ff6e84;
+
+  --font-display: "Spline Sans", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-delayed: float 6s ease-in-out 3s infinite;
+  --animate-marquee: marquee 25s linear infinite;
+  --animate-pulse-fast: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-shake: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+  @keyframes marquee {
+    0% {
+      transform: translateX(100%);
+    }
+    100% {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes shake {
+    10%,
+    90% {
+      transform: translate3d(-1px, 0, 0);
+    }
+    20%,
+    80% {
+      transform: translate3d(2px, 0, 0);
+    }
+    30%,
+    50%,
+    70% {
+      transform: translate3d(-4px, 0, 0);
+    }
+    40%,
+    60% {
+      transform: translate3d(4px, 0, 0);
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-neoBg text-white font-body overflow-x-hidden antialiased;
+  }
+}
+
+@layer components {
+  /* No-Line rule applied, using tonal shifts and gradients instead of borders */
+  .neo-container {
+    @apply bg-neoSurface/60 backdrop-blur-xl rounded-3xl p-6 shadow-[0_0_20px_rgba(255,124,245,0.08)];
+  }
+
+  .neo-button-primary {
+    @apply font-display font-bold text-neoBg bg-linear-to-b from-neoPrimary to-neoPrimaryDim rounded-full px-8 py-4 
+           hover:scale-105 hover:shadow-[0_0_25px_rgba(255,124,245,0.6)] transition-all duration-200 uppercase tracking-widest outline-none;
+  }
+
+  .neo-button-secondary {
+    @apply font-display font-bold text-neoSecondary border-2 border-neoSecondary bg-transparent rounded-full px-8 py-4 
+           hover:scale-105 hover:bg-neoSecondary hover:text-neoBg transition-all duration-200 uppercase tracking-widest outline-none;
+  }
+}
+
+/* Glassmorphism utility for floating HUDs */
+.glass-hud {
+  background: rgba(27, 4, 37, 0.6);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}

@@ -1,0 +1,25 @@
+---
+import '../styles/global.css';
+import ArenaApp from '../components/ArenaApp.jsx';
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arena - Don't Click Same!</title>
+  </head>
+  <body class="relative min-h-screen bg-[#1b0425] overflow-hidden flex flex-col items-center justify-center p-4">
+    
+    <!-- Arena Background Element -->
+    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+       <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[120vw] h-[120vw] bg-neoPrimary rounded-full mix-blend-overlay filter blur-[150px] opacity-10 animate-pulse"></div>
+    </div>
+
+    <main class="relative z-10 w-full max-w-7xl flex-1 flex flex-col">
+      <ArenaApp client:load />
+    </main>
+
+  </body>
+</html>
