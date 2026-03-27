@@ -60,15 +60,13 @@ export default function ArenaApp() {
       setTotalRoundsNum(updatedRoom.totalRounds);
     });
 
-    socket.on('pre_round_started', ({ round, totalRounds, activeKeys }) => {
+    socket.on('pre_round_started', ({ round, totalRounds, activeKeys, startTime, endTime }) => {
       setRoundState('pre_round');
       setCurrentRoundNum(round);
       setTotalRoundsNum(totalRounds);
       setActiveKeys(activeKeys);
       setMaxTime(3000); // 3 seconds visual countdown
-      setTimeLeft(3000);
 
-      // Clean up previous round locks just in case
       setRoom(prev => {
         if (!prev) return prev;
         return {
@@ -77,46 +75,43 @@ export default function ArenaApp() {
         };
       });
 
-      let lastTime = Date.now();
-      preRoundInterval.current = setInterval(() => {
-        const now = Date.now();
-        const delta = now - lastTime;
-        lastTime = now;
-        setTimeLeft(prev => Math.max(0, prev - delta));
-      }, 50);
+      cancelAnimationFrame(preRoundInterval.current);
+      const animate = () => {
+        const remaining = Math.max(0, endTime - Date.now());
+        setTimeLeft(remaining);
+        if (remaining > 0) {
+          preRoundInterval.current = requestAnimationFrame(animate);
+        }
+      };
+      preRoundInterval.current = requestAnimationFrame(animate);
     });
 
-    socket.on('round_started', ({ duration, activeKeys }) => {
-      clearInterval(preRoundInterval.current);
+    socket.on('round_started', ({ duration, activeKeys, startTime, endTime }) => {
+      cancelAnimationFrame(preRoundInterval.current);
       setRoundState('active');
       setActiveKeys(activeKeys);
       setMaxTime(duration);
-      setTimeLeft(duration);
 
-      let lastTime = Date.now();
-      timerInterval.current = setInterval(() => {
-        const now = Date.now();
-        const delta = now - lastTime;
-        lastTime = now;
-        setTimeLeft(prev => {
-          if (prev - delta <= 0) {
-            clearInterval(timerInterval.current);
-            return 0;
-          }
-          return prev - delta;
-        });
-      }, 50);
+      cancelAnimationFrame(timerInterval.current);
+      const animate = () => {
+        const remaining = Math.max(0, endTime - Date.now());
+        setTimeLeft(remaining);
+        if (remaining > 0) {
+          timerInterval.current = requestAnimationFrame(animate);
+        }
+      };
+      timerInterval.current = requestAnimationFrame(animate);
     });
 
     socket.on('round_ended', ({ players, isGameOver }) => {
-      clearInterval(timerInterval.current);
+      cancelAnimationFrame(timerInterval.current);
       setRoom(prev => ({ ...prev, players }));
       setRoundState('reveal');
       // Next round happens via host
     });
 
     socket.on('game_over', ({ players }) => {
-      clearInterval(timerInterval.current);
+      cancelAnimationFrame(timerInterval.current);
       setRoom(prev => ({ ...prev, players }));
       setRoundState('ended');
     });
@@ -146,8 +141,8 @@ export default function ArenaApp() {
       socket.off('game_over');
       socket.off('player_locked');
       window.removeEventListener('keydown', handleKeyDown);
-      clearInterval(timerInterval.current);
-      clearInterval(preRoundInterval.current);
+      cancelAnimationFrame(timerInterval.current);
+      cancelAnimationFrame(preRoundInterval.current);
     };
   }, [roundState, activeKeys, t]);
 
@@ -209,12 +204,12 @@ export default function ArenaApp() {
     // If PC, render a QWERTY replica highlighting only the target keys.
     if (isMobile) {
       return (
-        <div className="flex flex-col items-center gap-4">
-          <div className="text-neoTertiary text-sm uppercase tracking-widest animate-pulse font-display">Target Keys</div>
-          <div className="glass-hud p-6 rounded-3xl border border-neoSecondary/30 shadow-[0_0_40px_rgba(0,251,251,0.2)] flex flex-wrap justify-center max-w-[90vw] gap-3">
+        <div className="flex flex-col items-center gap-y-4 mb-4">
+          <div className="text-neoTertiary text-sm uppercase tracking-widest animate-pulse font-display drop-shadow-md">Target Keys</div>
+          <div className="glass-hud p-4 sm:p-6 rounded-3xl border border-neoSecondary/30 shadow-[0_0_40px_rgba(0,251,251,0.2)] flex flex-wrap justify-center w-[90vw] max-w-sm gap-2 sm:gap-3">
              {activeKeys.map(k => (
-                <div key={k} className="w-12 h-12 rounded-xl bg-neoSecondary text-neoBg border-2 border-white flex items-center justify-center font-display font-extrabold text-2xl drop-shadow-[0_0_10px_rgba(0,251,251,0.8)] animate-pulse-fast">
-                  {k}
+                <div key={k} className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-neoSecondary text-neoBg border-2 border-white flex items-center justify-center font-display font-extrabold text-xl sm:text-2xl drop-shadow-[0_0_10px_rgba(0,251,251,0.8)] animate-pulse-fast">
+                   {k}
                 </div>
              ))}
           </div>
@@ -259,20 +254,19 @@ export default function ArenaApp() {
   if (roundState === 'ended') {
     return (
       <div className="flex flex-col h-full items-center justify-start w-full py-10">
-        <h1 className="text-5xl md:text-7xl font-display font-extrabold italic text-center drop-shadow-[0_0_20px_rgba(255,124,245,0.8)] text-neoPrimary mb-12">
+        <h1 className="text-5xl md:text-7xl font-display font-extrabold italic text-center drop-shadow-[0_0_20px_rgba(255,124,245,0.8)] text-neoPrimary mb-8 md:mb-12 px-2">
           {t('leaderboardTitle')}
         </h1>
 
-        <div className="flex flex-col md:flex-row items-end justify-center gap-4 md:gap-8 w-full max-w-4xl px-4 mt-10">
-           {/* Podium Logic (Rank 2, 1, 3) */}
+        {/* Desktop / Tablet Podium Layout */}
+        <div className="hidden md:flex flex-row items-end justify-center w-full max-w-4xl px-4 mt-8">
            {[sortedPlayers[1], sortedPlayers[0], sortedPlayers[2]].map((p, idx) => {
              if (!p) return <div key={idx} className="w-1/3" />;
              const isFirst = idx === 1;
              const isSecond = idx === 0;
-             const isThird = idx === 2;
-             
+
              let height = "h-40";
-             let color = "from-[#cd7f32] to-[#8b5a2b]"; // Bronze default
+             let color = "from-[#cd7f32] to-[#8b5a2b]"; 
              let delay = "delay-300";
              let rankStr = "3RD";
              
@@ -280,9 +274,11 @@ export default function ArenaApp() {
              if (isSecond) { height = "h-48"; color = "from-[#E6E8FA] to-[#8a919e]"; delay = "delay-200"; rankStr = "2ND"; }
 
              return (
-                <div key={p.id} className={`flex flex-col items-center w-32 md:w-48 animate-[slideDown_1s_ease-out] ${delay}`}>
-                  {isFirst && <div className="text-4xl mb-4 animate-[float_3s_ease-in-out_infinite]">👑</div>}
-                  <div className="text-2xl font-display font-bold text-white text-center truncate w-full mb-2">{p.nickname}</div>
+                <div key={p.id} className={`flex flex-col items-center w-48 animate-[slideDown_1s_ease-out] ${delay}`}>
+                  <div className="flex flex-col items-center justify-end h-24 mb-2">
+                     {isFirst && <div className="text-5xl mb-2 animate-[float_3s_ease-in-out_infinite]">👑</div>}
+                     <div className="text-2xl font-display font-bold text-white text-center truncate w-[90%]">{p.nickname}</div>
+                  </div>
                   <div className="text-neoSecondary font-body font-bold text-xl mb-4 drop-shadow-[0_0_10px_rgba(0,251,251,0.5)]">{p.score} PT</div>
                   <div className={`w-full ${height} bg-linear-to-b ${color} rounded-t-2xl border-t-4 border-white/50 shadow-[0_0_30px_rgba(0,0,0,0.5)] flex items-start justify-center pt-4`}>
                      <span className="font-display font-extrabold text-white/50 text-3xl">{rankStr}</span>
@@ -292,9 +288,28 @@ export default function ArenaApp() {
            })}
         </div>
 
-        {/* Rest of players */}
+        {/* Mobile Vertical List Layout */}
+        <div className="flex md:hidden flex-col gap-y-4 px-4 w-full max-w-sm mx-auto pb-10">
+           {sortedPlayers.map((p, idx) => {
+              const isFirst = idx === 0;
+              return (
+                 <div key={p.id} className={`neo-container w-full p-4! flex items-center justify-between animate-[slideDown_1s_ease-out] border-2 ${isFirst ? 'border-[#FFD700] shadow-[0_0_20px_rgba(255,215,0,0.5)] bg-[#FFD700]/10' : 'border-neoSurface'} ${idx > 2 ? 'bg-neoSurface/30 border-neoSurface/50' : ''}`} style={{ animationDelay: `${100 + (idx*100)}ms` }}>
+                    <div className="flex items-center gap-4">
+                       <span className={`font-display font-bold text-xl ${isFirst ? 'text-[#FFD700]' : 'text-white/40'}`}>#{idx + 1}</span>
+                       <div className="flex flex-col items-start">
+                         {isFirst && <span className="text-2xl -mt-2 animate-[float_3s_ease-in-out_infinite] drop-shadow-md">👑</span>}
+                         <span className="text-lg font-display font-bold w-32 truncate text-left">{p.nickname}</span>
+                       </div>
+                    </div>
+                    <span className="text-neoSecondary font-bold text-lg drop-shadow-md">{p.score} PT</span>
+                 </div>
+              );
+           })}
+        </div>
+
+        {/* Desktop Supplemental Players (Below Podium) */}
         {sortedPlayers.length > 3 && (
-          <div className="w-full max-w-2xl mt-12 flex flex-col gap-3 px-4">
+          <div className="hidden md:flex w-full max-w-2xl mt-8 flex-col gap-3 px-4">
              {sortedPlayers.slice(3).map((p, idx) => (
                <div key={p.id} className="neo-container p-4! flex items-center justify-between animate-[slideDown_1s_ease-out]" style={{ animationDelay: `${400 + (idx*100)}ms` }}>
                   <div className="flex items-center gap-4">
@@ -353,24 +368,24 @@ export default function ArenaApp() {
       )}
 
       {/* Center Interactive Area */}
-      <div className="flex-1 flex flex-col items-center justify-center my-4 w-full">
+      <div className="flex flex-col w-full items-center justify-center mb-8 md:mb-12">
         {roundState === 'pre_round' ? (
            renderVisualKeyboard()
         ) : (
-          <div className="relative w-full max-w-[95vw] md:max-w-2xl">
+          <div className="relative w-full max-w-[95vw] md:max-w-2xl flex justify-center px-2 sm:px-4">
             {roundState === 'active' && me?.lockedKey && typeof me.lockedKey === 'boolean' && (
-               <div className="absolute inset-0 z-50 flex items-center justify-center bg-neoBg/60 backdrop-blur-md rounded-[3rem] animate-[slideDown_0.3s_ease-out]">
+               <div className="absolute inset-0 z-50 flex items-center justify-center bg-neoBg/60 backdrop-blur-md rounded-[2rem] md:rounded-[3rem] animate-[slideDown_0.3s_ease-out]">
                  <div className="text-7xl md:text-9xl animate-[float_3s_ease-in-out_infinite] drop-shadow-[0_0_40px_rgba(255,254,172,0.8)] filter brightness-125">
                    🔒
                  </div>
                </div>
             )}
-            <div className={`glass-hud p-6 md:p-16 rounded-[3rem] border justify-center shadow-[0_0_50px_rgba(0,251,251,0.1)] flex flex-wrap gap-4 transform md:rotate-x-12 perspective-1000 ${panicClass ? 'border-neoError' : 'border-neoSecondary/20'}`}>
+            <div className={`glass-hud w-full p-4 sm:p-8 md:p-16 rounded-[2rem] md:rounded-[3rem] border justify-center shadow-[0_0_50px_rgba(0,251,251,0.1)] flex flex-wrap gap-2 sm:gap-4 transform md:rotate-x-12 perspective-1000 ${panicClass ? 'border-neoError' : 'border-neoSecondary/20'}`}>
               {roundState !== 'waiting' && activeKeys.map(k => {
                 let stateClasses = "bg-neoSurface text-neoTertiary/50 border-neoSurface border-2 opacity-50"; // default dead
                 
                 if (roundState === 'active') {
-                   stateClasses = "bg-neoBg text-neoSecondary border-neoSecondary border-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.8)] animate-pulse-fast font-bold scale-110";
+                   stateClasses = "bg-neoBg text-neoSecondary border-neoSecondary border-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.8)] animate-pulse-fast font-bold scale-[1.05] sm:scale-110";
                 } else if (roundState === 'reveal') {
                    stateClasses = "bg-neoBg text-white border-neoPrimary border-2";
                 }
@@ -380,7 +395,7 @@ export default function ArenaApp() {
                     key={k} 
                     onMouseEnter={playHoverSound}
                     onClick={() => { if(roundState === 'active' && !me?.lockedKey) socket.emit('key_pressed', k); }}
-                    className={`w-14 h-14 md:w-20 md:h-20 rounded-2xl flex items-center justify-center text-2xl md:text-3xl font-display transition-all duration-300 ${stateClasses} ${roundState === 'active' && !me?.lockedKey ? 'cursor-pointer hover:bg-white hover:text-black hover:scale-125 hover:shadow-[0_0_20px_rgba(255,255,255,0.8)] z-10' : ''}`}
+                    className={`w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-xl md:rounded-2xl flex items-center justify-center text-xl sm:text-2xl md:text-3xl font-display transition-all duration-300 ${stateClasses} ${roundState === 'active' && !me?.lockedKey ? 'cursor-pointer hover:bg-white hover:text-black hover:scale-110 md:hover:scale-125 hover:shadow-[0_0_20px_rgba(255,255,255,0.8)] z-10' : ''}`}
                   >
                     {k}
                   </div>

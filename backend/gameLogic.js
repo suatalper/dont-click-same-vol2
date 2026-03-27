@@ -227,7 +227,9 @@ function startPreRound(io, code, room) {
   io.to(code).emit('pre_round_started', { 
     round: room.currentRound, 
     totalRounds: room.totalRounds,
-    activeKeys: room.activeKeys 
+    activeKeys: room.activeKeys,
+    startTime: Date.now(),
+    endTime: Date.now() + 3000
   });
 
   setTimeout(() => {
@@ -242,7 +244,9 @@ function startActiveRound(io, code, room) {
   
   io.to(code).emit('round_started', { 
     duration: room.currentDuration, 
-    activeKeys: room.activeKeys 
+    activeKeys: room.activeKeys,
+    startTime: room.roundStartTime,
+    endTime: room.roundStartTime + room.currentDuration
   });
 
   setTimeout(() => {
