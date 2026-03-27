@@ -44,7 +44,17 @@ export const translations = {
     survive: "SURVIVE!",
     clashReveal: "CLASH REVEAL!",
     startNextRound: "START NEXT ROUND",
-    locked: "LOCKED"
+    locked: "LOCKED",
+    gameSettings: "Game Settings",
+    totalRounds: "Total Rounds",
+    rounds7: "7 Rounds",
+    rounds9: "9 Rounds",
+    rounds11: "11 Rounds",
+    score: "Score:",
+    streak: "Streak:",
+    leaderboardTitle: "FINAL LEADERBOARD",
+    winner: "WINNER",
+    playAgain: "PLAY AGAIN"
   },
   tr: {
     appName: "Don't Click Same!",
@@ -89,7 +99,17 @@ export const translations = {
     survive: "HAYATTA KAL!",
     clashReveal: "ÇARPIŞMAYI GÖR!",
     startNextRound: "SONRAKİ TURU BAŞLAT",
-    locked: "KİLİTLİ"
+    locked: "KİLİTLİ",
+    gameSettings: "Oyun Ayarları",
+    totalRounds: "Toplam Tur",
+    rounds7: "7 Tur",
+    rounds9: "9 Tur",
+    rounds11: "11 Tur",
+    score: "Puan:",
+    streak: "Seri:",
+    leaderboardTitle: "FİNAL LİDERLİK TABLOSU",
+    winner: "KAZANAN",
+    playAgain: "TEKRAR OYNA"
   }
 };
 

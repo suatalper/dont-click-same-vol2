@@ -9,6 +9,7 @@ export default function LobbyApp() {
   const [toast, setToast] = useState(null);
   const [copied, setCopied] = useState(false);
   const [joinCode, setJoinCode] = useState('');
+  const [rounds, setRounds] = useState(7);
   
   const showToast = useCallback((message, type = 'error') => {
     setToast({ message, type });
@@ -94,7 +95,7 @@ export default function LobbyApp() {
       showToast(t('waitingForOthersToReady'), 'error');
       return;
     }
-    socket.emit('start_game');
+    socket.emit('start_game', { totalRounds: rounds });
   };
 
   // Error Page
@@ -315,23 +316,45 @@ export default function LobbyApp() {
           </button>
         )}
 
-        {/* Host sees Start Game button */}
+        {/* Host sees Start Game button & Settings */}
         {isHost && (
-          <div className="flex flex-col items-center gap-2">
-            <button 
-              onClick={startGame} 
-              className={`neo-button-primary text-base md:text-xl px-8 md:px-12 py-5 ${!allReady && 'opacity-50 grayscale hover:scale-100 hover:shadow-none cursor-not-allowed'}`} 
-              disabled={!allReady}
-            >
-              🚀 {t('startGameBtn')}
-            </button>
-            {!allReady && (
-               <span className="text-neoTertiary/60 font-body text-xs md:text-sm animate-pulse text-center">
-                {nonHostPlayers.length === 0 
-                  ? t('waitingForPlayers') 
-                  : t('waitingForOthersToReady')}
-              </span>
-            )}
+          <div className="flex flex-col items-center gap-6 w-full max-w-sm">
+            {/* Game Settings */}
+            <div className="bg-neoSurface/80 backdrop-blur-md rounded-3xl p-4 border border-neoSecondary/30 shadow-[0_0_20px_rgba(0,251,251,0.1)] w-full flex flex-col items-center gap-3">
+              <span className="text-neoSecondary/80 font-display font-bold text-xs tracking-widest uppercase">{t('gameSettings')}</span>
+              <div className="flex flex-col items-center w-full">
+                <span className="text-white mb-2 font-body text-sm">{t('totalRounds')}</span>
+                <div className="flex bg-neoBg/50 p-1 rounded-full border border-neoSecondary/20 gap-1">
+                  {[7, 9, 11].map(r => (
+                    <button 
+                      key={r}
+                      onClick={() => setRounds(r)}
+                      className={`px-5 py-2 rounded-full font-display font-bold text-sm transition-all duration-300 ${rounds === r ? 'bg-neoSecondary text-neoBg shadow-[0_0_15px_rgba(0,251,251,0.5)]' : 'text-white/50 hover:text-white hover:bg-white/5'}`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Start Button */}
+            <div className="flex flex-col items-center gap-2">
+              <button 
+                onClick={startGame} 
+                className={`neo-button-primary text-base md:text-xl px-8 md:px-12 py-5 ${!allReady && 'opacity-50 grayscale hover:scale-100 hover:shadow-none cursor-not-allowed'}`} 
+                disabled={!allReady}
+              >
+                🚀 {t('startGameBtn')}
+              </button>
+              {!allReady && (
+                 <span className="text-neoTertiary/60 font-body text-xs md:text-sm animate-pulse text-center">
+                  {nonHostPlayers.length === 0 
+                    ? t('waitingForPlayers') 
+                    : t('waitingForOthersToReady')}
+                </span>
+              )}
+            </div>
           </div>
         )}
       </div>

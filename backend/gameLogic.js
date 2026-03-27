@@ -3,11 +3,9 @@ const rooms = {};
 function generateRoomCode() {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   let code = '';
-  // Generate 5-char code
   for (let i = 0; i < 5; i++) {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
-  // Ensure uniqueness
   if (rooms[code]) return generateRoomCode();
   return code;
 }
@@ -20,13 +18,17 @@ function handleConnection(io, socket) {
       id: code,
       players: [],
       host: socket.id,
-      state: 'lobby', // lobby, playing, ended
+      state: 'lobby', // lobby, pre_round, playing, reveal, ended
+      totalRounds: 7,
+      currentRound: 0,
+      roundStartTime: 0,
+      currentDuration: 0,
+      activeKeys: []
     };
     joinRoom(io, socket, code, nickname, callback);
   });
 
   socket.on('join_room', (data, callback) => {
-    // Support both old format (string code) and new format (object {code, nickname})
     let code, nickname;
     if (typeof data === 'string') {
       code = data;
@@ -50,19 +52,38 @@ function handleConnection(io, socket) {
     }
   });
 
-  socket.on('start_game', () => {
+  socket.on('start_game', (options) => {
     for (const code in rooms) {
       const room = rooms[code];
       if (room.host === socket.id) {
-        // Need at least 2 players, and all must be ready (host counts too)
         const nonHostPlayers = room.players.filter(p => p.id !== room.host);
         const allReady = nonHostPlayers.every(p => p.isReady) && nonHostPlayers.length >= 1;
         if (!allReady) {
-          return; // Ignore if conditions not met
+          return; 
         }
-        room.state = 'playing';
+        
+        // Reset player scores for a newly started game
+        room.players.forEach(p => {
+          p.score = 0;
+          p.streak = 0;
+          p.pointsDelta = 0;
+        });
+
+        room.totalRounds = options?.totalRounds || 7;
+        room.currentRound = 0;
         io.to(code).emit('game_started');
-        startRound(io, code, room);
+        
+        startPreRound(io, code, room);
+        break;
+      }
+    }
+  });
+
+  socket.on('start_next_round', () => {
+    for (const code in rooms) {
+      const room = rooms[code];
+      if (room.host === socket.id && room.state === 'reveal' && room.currentRound < room.totalRounds) {
+        startPreRound(io, code, room);
         break;
       }
     }
@@ -73,8 +94,11 @@ function handleConnection(io, socket) {
       const room = rooms[code];
       if (room.state !== 'playing') continue;
       const player = room.players.find(p => p.id === socket.id);
-      if (player && !player.lockedKey && !player.eliminated) {
+      
+      // Allow key press only if it's one of the valid activeKeys
+      if (player && !player.lockedKey && !player.eliminated && room.activeKeys.includes(key)) {
         player.lockedKey = key;
+        player.timeSpent = Date.now() - room.roundStartTime;
         io.to(code).emit('player_locked', { playerId: player.id });
       }
     }
@@ -98,7 +122,6 @@ function joinRoom(io, socket, code, nickname, callback) {
     return;
   }
 
-  // Check if player is already in the room (reconnection)
   const existingPlayer = room.players.find(p => p.id === socket.id);
   if (existingPlayer) {
     existingPlayer.nickname = nickname;
@@ -114,6 +137,10 @@ function joinRoom(io, socket, code, nickname, callback) {
     nickname: nickname,
     isReady: false,
     lockedKey: null,
+    timeSpent: 0,
+    score: 0,
+    streak: 0,
+    pointsDelta: 0,
     eliminated: false,
   });
 
@@ -121,17 +148,20 @@ function joinRoom(io, socket, code, nickname, callback) {
   io.to(code).emit('room_state_update', sanitizeRoom(room));
 }
 
-// Sanitize room data before sending to clients 
-// (don't leak locked keys during active play)
 function sanitizeRoom(room) {
   return {
     id: room.id,
     host: room.host,
     state: room.state,
+    totalRounds: room.totalRounds,
+    currentRound: room.currentRound,
     players: room.players.map(p => ({
       id: p.id,
       nickname: p.nickname,
       isReady: p.isReady,
+      score: p.score,
+      streak: p.streak,
+      pointsDelta: room.state === 'reveal' || room.state === 'ended' ? p.pointsDelta : 0,
       lockedKey: room.state === 'playing' ? (p.lockedKey ? true : null) : p.lockedKey,
       eliminated: p.eliminated,
     })),
@@ -147,7 +177,6 @@ function handleDisconnect(io, socket) {
       if (room.players.length === 0) {
         delete rooms[code];
       } else {
-        // If host left, transfer to next player
         if (room.host === socket.id) {
           room.host = room.players[0].id;
         }
@@ -158,22 +187,53 @@ function handleDisconnect(io, socket) {
   }
 }
 
-function startRound(io, code, room) {
-  const duration = Math.floor(Math.random() * 5000) + 5000;
+function startPreRound(io, code, room) {
+  room.currentRound += 1;
+  room.state = 'pre_round';
   
-  const possibleKeys = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F'];
-  const activeKeys = possibleKeys.sort(() => 0.5 - Math.random()).slice(0, 4);
+  const possibleKeys = 'QWERTYUIOPASDFGHJKLZXCVBNM1234567890'.split('');
+  // Dynamic Pool size relative to player count
+  const poolSize = Math.min(possibleKeys.length, room.players.length * 2);
+  const activeKeys = possibleKeys.sort(() => 0.5 - Math.random()).slice(0, poolSize);
+  
+  room.activeKeys = activeKeys;
+  room.currentDuration = Math.floor(Math.random() * 5000) + 5000;
 
-  room.players.forEach(p => { p.lockedKey = null; p.eliminated = false; });
+  room.players.forEach(p => { 
+    p.lockedKey = null; 
+    p.timeSpent = 0;
+    p.eliminated = false;
+    p.pointsDelta = 0;
+  });
 
-  io.to(code).emit('round_started', { duration, activeKeys });
+  io.to(code).emit('pre_round_started', { 
+    round: room.currentRound, 
+    totalRounds: room.totalRounds,
+    activeKeys: room.activeKeys 
+  });
 
   setTimeout(() => {
-    endRound(io, code, room);
-  }, duration);
+    // Make sure room still exists
+    if(rooms[code]) startActiveRound(io, code, rooms[code]);
+  }, 3000);
+}
+
+function startActiveRound(io, code, room) {
+  room.state = 'playing';
+  room.roundStartTime = Date.now();
+  
+  io.to(code).emit('round_started', { 
+    duration: room.currentDuration, 
+    activeKeys: room.activeKeys 
+  });
+
+  setTimeout(() => {
+    if(rooms[code]) endRound(io, code, rooms[code]);
+  }, room.currentDuration);
 }
 
 function endRound(io, code, room) {
+   room.state = 'reveal';
    const keyCounts = {};
    room.players.forEach(p => {
      if (p.lockedKey) {
@@ -181,13 +241,44 @@ function endRound(io, code, room) {
      }
    });
 
+   const MAX_TIME = room.currentDuration;
+   const BASE_REWARD = 500;
+   const SPEED_MULT = 0.1;
+   const BASE_PENALTY = 200;
+   const PENALTY_MULT = 0.05;
+
    room.players.forEach(p => {
-     if (p.lockedKey && keyCounts[p.lockedKey] > 1) {
-       p.eliminated = true; // Clash!
+     if (!p.lockedKey) {
+       // Idle Player Penalty
+       const penalty = Math.floor(BASE_PENALTY + (MAX_TIME * PENALTY_MULT));
+       p.eliminated = true;
+       p.pointsDelta = -penalty;
+       p.score -= penalty;
+       p.streak = 0;
+     } else if (keyCounts[p.lockedKey] > 1) {
+       // Clash Penalty
+       const penalty = Math.floor(BASE_PENALTY + ((p.timeSpent || MAX_TIME) * PENALTY_MULT));
+       p.eliminated = true;
+       p.pointsDelta = -penalty;
+       p.score -= penalty;
+       p.streak = 0;
+     } else {
+       // Survival Reward
+       const reward = Math.floor((BASE_REWARD + (MAX_TIME - (p.timeSpent || 0)) * SPEED_MULT) * (p.streak + 1));
+       p.pointsDelta = reward;
+       p.score += reward;
+       p.streak += 1;
      }
    });
 
-   io.to(code).emit('round_ended', { players: room.players });
+   const isGameOver = room.currentRound >= room.totalRounds;
+
+   if (isGameOver) {
+      room.state = 'ended';
+      io.to(code).emit('game_over', { players: sanitizeRoom(room).players });
+   } else {
+      io.to(code).emit('round_ended', { players: sanitizeRoom(room).players, isGameOver });
+   }
 }
 
 module.exports = {
