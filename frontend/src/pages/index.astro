@@ -7,6 +7,7 @@ import '../styles/global.css';
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Don't Click Same! - The ultimate multiplayer arcade game. Pick a key, don't match with anyone else, survive the chaos!" />
     <title>Don't Click Same!</title>
   </head>
   <body class="relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
@@ -19,22 +20,161 @@ import '../styles/global.css';
     </div>
 
     <!-- Main Content Hero -->
-    <main class="relative z-10 flex flex-col items-center justify-center text-center px-4">
-      <h1 class="font-display font-extrabold text-6xl md:text-8xl italic text-transparent bg-clip-text bg-linear-to-br from-neoSecondary via-white to-neoPrimary mb-4 transform -rotate-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.5)]">
+    <main class="relative z-10 flex flex-col items-center justify-center text-center px-4 w-full max-w-2xl">
+      <h1 class="font-display font-extrabold text-5xl md:text-8xl italic text-transparent bg-clip-text bg-linear-to-br from-neoSecondary via-white to-neoPrimary mb-4 transform -rotate-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.5)]">
         Don't Click Same!
       </h1>
       
-      <p class="text-neoTertiary font-body text-xl md:text-2xl max-w-lg mb-12 opacity-90 drop-shadow-md">
+      <p class="text-neoTertiary font-body text-lg md:text-2xl max-w-lg mb-12 opacity-90 drop-shadow-md">
         The ultimate test of random speed. Pick a key. Don't match with anyone else. Survive the chaos!
       </p>
 
-      <a href="/lobby" class="neo-button-primary text-2xl px-12 py-5 shadow-[0_0_40px_rgba(255,124,245,0.4)]">
-        START NOW
-      </a>
+      <!-- Nickname Input -->
+      <div class="w-full max-w-sm mb-8">
+        <label for="nickname-input" class="block text-neoSecondary font-display text-sm uppercase tracking-widest mb-2 opacity-80">Takma Ad / Nickname</label>
+        <input 
+          id="nickname-input"
+          type="text" 
+          maxlength="12"
+          placeholder="Player..."
+          class="w-full bg-neoSurface/80 backdrop-blur-md border-2 border-neoSecondary/40 rounded-2xl px-5 py-3 text-center text-xl font-display font-bold text-white placeholder-white/30 outline-none focus:border-neoSecondary focus:shadow-[0_0_25px_rgba(0,251,251,0.3)] transition-all duration-300"
+        />
+      </div>
+
+      <!-- Action Buttons Container -->
+      <div class="flex flex-col md:flex-row gap-6 w-full items-center justify-center mb-8">
+        
+        <!-- Create Game Button -->
+        <button 
+          id="btn-create-game"
+          class="neo-button-primary text-xl px-10 py-5 shadow-[0_0_40px_rgba(255,124,245,0.4)] flex items-center gap-3 group"
+        >
+          <svg class="w-6 h-6 transition-transform group-hover:rotate-90 duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+          </svg>
+          <span class="flex flex-col items-start leading-tight">
+            <span class="text-sm opacity-70 normal-case tracking-normal">Oda Kur</span>
+            <span>CREATE GAME</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Divider -->
+      <div class="flex items-center gap-4 w-full max-w-md mb-8">
+        <div class="flex-1 h-px bg-linear-to-r from-transparent via-neoSecondary/40 to-transparent"></div>
+        <span class="text-neoTertiary font-display text-sm tracking-widest uppercase opacity-60">veya / or</span>
+        <div class="flex-1 h-px bg-linear-to-r from-transparent via-neoSecondary/40 to-transparent"></div>
+      </div>
+
+      <!-- Join Game Section -->
+      <div class="w-full max-w-md">
+        <div class="neo-container p-6! flex flex-col gap-4 border-2 border-neoSecondary/20 hover:border-neoSecondary/50 transition-all duration-300">
+          <div class="flex items-center gap-2 justify-center">
+            <svg class="w-5 h-5 text-neoSecondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span class="text-neoSecondary font-display text-sm tracking-widest uppercase">Odaya Katıl / Join Game</span>
+          </div>
+          
+          <div class="flex gap-3">
+            <input 
+              id="room-code-input"
+              type="text" 
+              maxlength="6"
+              placeholder="ODA KODU"
+              class="flex-1 bg-neoBg/80 border-2 border-neoSecondary/30 rounded-2xl px-4 py-3 text-center text-2xl font-display font-extrabold tracking-[0.3em] text-neoSecondary placeholder-neoSecondary/30 uppercase outline-none focus:border-neoSecondary focus:shadow-[0_0_20px_rgba(0,251,251,0.3)] transition-all duration-300"
+            />
+            <button 
+              id="btn-join-game"
+              class="neo-button-secondary px-6! py-3! text-lg flex items-center gap-2"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+              JOIN
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Toast -->
+      <div id="error-toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-500 -translate-y-4">
+        <div class="bg-neoError/20 border-2 border-neoError rounded-2xl px-6 py-4 backdrop-blur-xl flex items-center gap-3 shadow-[0_0_30px_rgba(255,110,132,0.4)]">
+          <svg class="w-6 h-6 text-neoError shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+          </svg>
+          <span id="error-toast-message" class="text-neoError font-display font-bold text-sm"></span>
+        </div>
+      </div>
+
     </main>
     
     <div class="absolute bottom-8 text-center w-full text-neoSurface-variant text-sm font-body opacity-60">
       Arcade Action &bull; Neo-Whimsical UI &bull; Fast Paced Multiplayer
     </div>
+
+    <script>
+      const btnCreate = document.getElementById('btn-create-game');
+      const btnJoin = document.getElementById('btn-join-game');
+      const roomCodeInput = document.getElementById('room-code-input');
+      const nicknameInput = document.getElementById('nickname-input');
+      const errorToast = document.getElementById('error-toast');
+      const errorToastMessage = document.getElementById('error-toast-message');
+
+      // Auto-uppercase room code input
+      if (roomCodeInput) {
+        roomCodeInput.addEventListener('input', () => {
+          /** @type {HTMLInputElement} */ (roomCodeInput).value = 
+            /** @type {HTMLInputElement} */ (roomCodeInput).value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        });
+      }
+
+      function showError(message) {
+        if (errorToastMessage && errorToast) {
+          errorToastMessage.textContent = message;
+          errorToast.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-4');
+          errorToast.classList.add('opacity-100', 'translate-y-0');
+          setTimeout(() => {
+            errorToast.classList.add('opacity-0', 'pointer-events-none', '-translate-y-4');
+            errorToast.classList.remove('opacity-100', 'translate-y-0');
+          }, 4000);
+        }
+      }
+
+      function getNickname() {
+        const val = /** @type {HTMLInputElement} */ (nicknameInput)?.value?.trim();
+        return val || `Player${Math.floor(Math.random() * 999)}`;
+      }
+
+      // CREATE GAME — just navigate to lobby with action=create
+      btnCreate?.addEventListener('click', () => {
+        const nickname = getNickname();
+        sessionStorage.setItem('dcs_nickname', nickname);
+        sessionStorage.setItem('dcs_action', 'create');
+        window.location.href = '/lobby';
+      });
+
+      // JOIN GAME — validate code, then navigate to lobby with code
+      btnJoin?.addEventListener('click', () => {
+        const code = /** @type {HTMLInputElement} */ (roomCodeInput)?.value?.trim().toUpperCase();
+        if (!code || code.length < 4) {
+          showError('Please enter a valid Room Code (4-6 characters).');
+          roomCodeInput?.focus();
+          return;
+        }
+
+        const nickname = getNickname();
+        sessionStorage.setItem('dcs_nickname', nickname);
+        sessionStorage.setItem('dcs_action', 'join');
+        window.location.href = `/lobby?code=${code}`;
+      });
+
+      // Allow Enter key on room code input
+      roomCodeInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          btnJoin?.click();
+        }
+      });
+    </script>
   </body>
 </html>

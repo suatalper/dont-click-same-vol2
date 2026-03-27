@@ -17,7 +17,8 @@ export default function ArenaApp() {
     const code = searchParams.get('code');
 
     if (code) {
-      socket.emit('join_room', code, (res) => {
+      const nickname = sessionStorage.getItem('dcs_nickname') || `Player${Math.floor(Math.random() * 999)}`;
+      socket.emit('join_room', { code, nickname }, (res) => {
         if (res.error) setError(res.error);
         else setRoom(res.room);
       });
@@ -104,7 +105,7 @@ export default function ArenaApp() {
 
         <div className="w-full max-w-4xl h-8 bg-neoSurface rounded-full overflow-hidden border-2 border-neoPrimary/30 shadow-[0_0_20px_rgba(255,124,245,0.2)]">
           <div 
-            className="h-full bg-gradient-to-r from-neoSecondary via-neoPrimary to-neoError transition-all duration-75 ease-linear"
+            className="h-full bg-linear-to-r from-neoSecondary via-neoPrimary to-neoError transition-all duration-75 ease-linear"
             style={{ width: `${roundState === 'active' ? progressPercent : (roundState === 'reveal' ? 0 : 100)}%` }}
           />
         </div>
@@ -151,7 +152,7 @@ export default function ArenaApp() {
 
           return (
             <div key={p.id} className={`w-32 h-40 rounded-3xl border-4 flex flex-col items-center justify-center transition-all duration-500 relative overflow-hidden ${cardStyle}`}>
-              <div className="text-xl font-display font-bold z-10">{p.id.slice(0,3)}</div>
+              <div className="text-xl font-display font-bold z-10">{p.nickname || p.id.slice(0,3)}</div>
               {p.lockedKey !== null && typeof p.lockedKey === 'boolean' && (
                 <div className="absolute bottom-2 text-xs uppercase tracking-widest font-display font-bold">LOCKED</div>
               )}
