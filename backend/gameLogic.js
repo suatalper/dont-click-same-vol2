@@ -21,6 +21,7 @@ function handleConnection(io, socket) {
       players: [],
       host: socket.id,
       state: 'lobby', // lobby, pre_round, playing, reveal, ended
+      isStarted: false,
       totalRounds: 7,
       currentRound: 0,
       roundStartTime: 0,
@@ -81,6 +82,7 @@ function handleConnection(io, socket) {
 
         room.totalRounds = options?.totalRounds || 7;
         room.currentRound = 0;
+        room.isStarted = true;
         io.to(code).emit('game_started');
         
         startPreRound(io, code, room);
@@ -127,7 +129,7 @@ function joinRoom(io, socket, code, nickname, callback) {
     return;
   }
 
-  if (room.state !== 'lobby') {
+  if (room.isStarted && socket.id !== room.host) {
     if (callback) callback({ error: 'Oyun başlamış! / Game already in progress!' });
     return;
   }
@@ -165,6 +167,7 @@ function sanitizeRoom(room) {
     id: room.id,
     host: room.host,
     state: room.state,
+    isStarted: room.isStarted,
     totalRounds: room.totalRounds,
     currentRound: room.currentRound,
     players: room.players.map(p => ({
@@ -191,6 +194,9 @@ function handleDisconnect(io, socket) {
       } else {
         if (room.host === socket.id) {
           room.host = room.players[0].id;
+        }
+        if (room.players.length <= 1) {
+          room.isStarted = false; // Reset if everyone left or 1 player left
         }
         io.to(code).emit('room_state_update', sanitizeRoom(room));
       }
@@ -287,6 +293,7 @@ function endRound(io, code, room) {
 
    if (isGameOver) {
       room.state = 'ended';
+      room.isStarted = false;
       io.to(code).emit('game_over', { players: sanitizeRoom(room).players });
    } else {
       io.to(code).emit('round_ended', { players: sanitizeRoom(room).players, isGameOver });
