@@ -10,6 +10,8 @@ app.use(cors({
   origin: ["https://dontclickame.vercel.app", "http://localhost:4321"]
 }));
 
+app.get('/health', (req, res) => res.send('OK'));
+
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
