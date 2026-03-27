@@ -14,6 +14,8 @@ function handleConnection(io, socket) {
   socket.on('create_room', (data, callback) => {
     const nickname = (data && data.nickname) || `Player${Math.floor(Math.random() * 999)}`;
     const code = generateRoomCode();
+    
+    // Explicitly initialize room in memory
     rooms[code] = {
       id: code,
       players: [],
@@ -25,6 +27,10 @@ function handleConnection(io, socket) {
       currentDuration: 0,
       activeKeys: []
     };
+    
+    console.log(`Room Created: ${code} by Host: ${socket.id}`);
+    
+    // Proceed to join
     joinRoom(io, socket, code, nickname, callback);
   });
 
@@ -33,10 +39,14 @@ function handleConnection(io, socket) {
     if (typeof data === 'string') {
       code = data;
       nickname = `Player${Math.floor(Math.random() * 999)}`;
-    } else {
+    } else if (data && typeof data === 'object') {
       code = data.code;
       nickname = data.nickname || `Player${Math.floor(Math.random() * 999)}`;
     }
+    
+    // Ensure code is string and uppercase
+    if (code) code = code.toUpperCase();
+    
     joinRoom(io, socket, code, nickname, callback);
   });
 
@@ -143,6 +153,8 @@ function joinRoom(io, socket, code, nickname, callback) {
     pointsDelta: 0,
     eliminated: false,
   });
+
+  console.log(`User joined: ${code} - Socket: ${socket.id} - Nick: ${nickname}`);
 
   if (callback) callback({ success: true, room: sanitizeRoom(room) });
   io.to(code).emit('room_state_update', sanitizeRoom(room));
