@@ -10,7 +10,7 @@ import '../styles/global.css';
     <meta name="description" content="Don't Click Same! - The ultimate multiplayer arcade game. Pick a key, don't match with anyone else, survive the chaos!" />
     <title>Don't Click Same!</title>
   </head>
-  <body class="relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
+  <body class="relative min-h-screen flex flex-col items-center justify-start md:justify-center overflow-x-hidden py-12">
     
     <!-- Abstract Background Elements -->
     <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
@@ -20,8 +20,8 @@ import '../styles/global.css';
     </div>
 
     <!-- Main Content Hero -->
-    <main class="relative z-10 flex flex-col items-center justify-center text-center px-4 w-full max-w-2xl">
-      <h1 class="font-display font-extrabold text-5xl md:text-8xl italic text-transparent bg-clip-text bg-linear-to-br from-neoSecondary via-white to-neoPrimary mb-4 transform -rotate-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.5)]">
+    <main class="relative z-10 flex flex-col items-center justify-center text-center w-full max-w-2xl px-2">
+      <h1 class="font-display font-extrabold text-4xl sm:text-5xl md:text-8xl italic text-transparent bg-clip-text bg-linear-to-br from-neoSecondary via-white to-neoPrimary mb-4 transform -rotate-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.5)] leading-tight">
         Don't Click Same!
       </h1>
       
@@ -76,17 +76,17 @@ import '../styles/global.css';
             <span class="text-neoSecondary font-display text-sm tracking-widest uppercase">Odaya Katıl / Join Game</span>
           </div>
           
-          <div class="flex gap-3">
+          <div class="flex flex-col sm:flex-row gap-4 w-full">
             <input 
               id="room-code-input"
               type="text" 
               maxlength="6"
               placeholder="ODA KODU"
-              class="flex-1 bg-neoBg/80 border-2 border-neoSecondary/30 rounded-2xl px-4 py-3 text-center text-2xl font-display font-extrabold tracking-[0.3em] text-neoSecondary placeholder-neoSecondary/30 uppercase outline-none focus:border-neoSecondary focus:shadow-[0_0_20px_rgba(0,251,251,0.3)] transition-all duration-300"
+              class="flex-1 w-full bg-neoBg/80 border-2 border-neoSecondary/30 rounded-2xl px-4 py-3 text-center text-2xl font-display font-extrabold tracking-[0.3em] text-neoSecondary placeholder-neoSecondary/30 uppercase outline-none focus:border-neoSecondary focus:shadow-[0_0_20px_rgba(0,251,251,0.3)] transition-all duration-300"
             />
             <button 
               id="btn-join-game"
-              class="neo-button-secondary px-6! py-3! text-lg flex items-center gap-2"
+              class="neo-button-secondary w-full sm:w-auto justify-center px-6! py-3! text-lg flex items-center gap-2 shrink-0"
             >
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -108,8 +108,7 @@ import '../styles/global.css';
       </div>
 
     </main>
-    
-    <div class="absolute bottom-8 text-center w-full text-neoSurface-variant text-sm font-body opacity-60">
+    <div class="mt-12 text-center w-full text-neoSurface-variant text-sm font-body opacity-60">
       Arcade Action &bull; Neo-Whimsical UI &bull; Fast Paced Multiplayer
     </div>
 

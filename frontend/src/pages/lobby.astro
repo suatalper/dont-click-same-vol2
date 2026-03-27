@@ -10,14 +10,14 @@ import LobbyApp from '../components/LobbyApp.jsx';
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lobby - Don't Click Same!</title>
   </head>
-  <body class="relative min-h-screen bg-neoBg overflow-hidden flex items-center justify-center">
+  <body class="relative min-h-screen bg-neoBg overflow-x-hidden flex flex-col items-center justify-start md:justify-center pt-8 pb-32 md:py-10">
     
     <!-- Abstract Background Elements -->
     <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
       <div class="absolute top-10 left-10 w-48 h-48 bg-neoSecondary rounded-[100px] mix-blend-screen filter blur-[80px] opacity-20 animate-float"></div>
       <div class="absolute bottom-10 right-10 w-64 h-64 bg-neoPrimary rounded-[100px] mix-blend-screen filter blur-[100px] opacity-20 animate-float-delayed"></div>
     </div>
-
+    
     <!-- Main React App -->
     <main class="relative z-10 w-full max-w-6xl p-4">
       <LobbyApp client:load />

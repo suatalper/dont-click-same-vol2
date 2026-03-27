@@ -6,6 +6,7 @@ export default function LobbyApp() {
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [joinCode, setJoinCode] = useState('');
   
   const showToast = useCallback((message, type = 'error') => {
     setToast({ message, type });
@@ -105,6 +106,35 @@ export default function LobbyApp() {
           ← Back to Menu
         </a>
       </div>
+
+      {/* Join Another Game from Error Page */}
+      <div className="neo-container p-6! flex flex-col gap-4 border-2 border-neoSecondary/20 max-w-md w-full">
+        <div className="flex items-center gap-2 justify-center">
+            <svg className="w-5 h-5 text-neoSecondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span className="text-neoSecondary font-display text-sm tracking-widest uppercase">Odaya Katıl / Join Game</span>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3">
+            <input 
+              type="text" 
+              maxLength={6}
+              placeholder="ODA KODU"
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+              onKeyDown={(e) => { if (e.key === 'Enter' && joinCode.length >= 4) window.location.href = `/lobby?code=${joinCode}`; }}
+              className="flex-1 bg-neoBg/80 border-2 border-neoSecondary/30 rounded-2xl px-4 py-3 text-center text-xl font-display font-bold tracking-widest text-neoSecondary placeholder-neoSecondary/30 uppercase outline-none focus:border-neoSecondary"
+            />
+            <button 
+              onClick={() => {
+                if (joinCode.length >= 4) window.location.href = `/lobby?code=${joinCode}`;
+              }}
+              className="neo-button-secondary w-full sm:w-auto px-6! py-3! text-base! flex items-center justify-center gap-2"
+            >
+              JOIN
+            </button>
+        </div>
+      </div>
     </div>
   );
 
@@ -140,63 +170,91 @@ export default function LobbyApp() {
       )}
 
       {/* Header Info - Room Code & Invite */}
-      <div className="neo-container flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="text-neoSecondary font-display text-center md:text-left">
-          <h2 className="text-sm md:text-xl uppercase tracking-widest opacity-80">Room Code / Oda Kodu</h2>
-          <div 
-            className="text-5xl md:text-7xl font-extrabold tracking-[0.3em] drop-shadow-[0_0_15px_rgba(0,251,251,0.5)] cursor-pointer hover:scale-105 transition-transform"
-            onClick={copyCode}
-            title="Click to copy"
-          >
-            {room.id}
+      <div className="neo-container flex flex-col gap-6">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4 w-full">
+          <div className="text-neoSecondary font-display text-center md:text-left">
+            <h2 className="text-sm md:text-xl uppercase tracking-widest opacity-80">Room Code / Oda Kodu</h2>
+            <div 
+              className="text-5xl md:text-7xl font-extrabold tracking-[0.3em] drop-shadow-[0_0_15px_rgba(0,251,251,0.5)] cursor-pointer hover:scale-105 transition-transform"
+              onClick={copyCode}
+              title="Click to copy"
+            >
+              {room.id}
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            {/* Player Count Badge */}
+            <div className="bg-neoPrimary/20 border border-neoPrimary/40 rounded-full px-4 py-2 font-display text-neoPrimary font-bold text-sm flex items-center gap-2">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+              </svg>
+              {room.players.length}/10
+            </div>
+            
+            {/* Copy Link */}
+            <button onClick={copyLink} className="neo-button-secondary py-3! px-5! text-sm! flex items-center gap-2">
+              {copied ? (
+                <>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span className="hidden sm:inline">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span className="hidden sm:inline">Copy Link</span>
+                </>
+              )}
+            </button>
+
+            {/* Back Button */}
+            <a href="/" className="text-neoTertiary/50 hover:text-neoTertiary text-sm font-display transition-colors">
+              ← Menu
+            </a>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center gap-3">
-          {/* Player Count Badge */}
-          <div className="bg-neoPrimary/20 border border-neoPrimary/40 rounded-full px-4 py-2 font-display text-neoPrimary font-bold text-sm flex items-center gap-2">
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" />
-            </svg>
-            {room.players.length}/10
+        {/* Your Role Badge */}
+        <div className="flex justify-center border-t border-white/5 pt-5 -mt-2">
+          <div className={`inline-flex items-center gap-2 px-6 py-2 rounded-full font-display font-bold text-sm tracking-widest uppercase border-2 ${
+            isHost 
+              ? 'bg-neoPrimary/20 border-neoPrimary text-neoPrimary shadow-[0_0_20px_rgba(255,124,245,0.3)]' 
+              : 'bg-neoSecondary/20 border-neoSecondary text-neoSecondary shadow-[0_0_20px_rgba(0,251,251,0.3)]'
+          }`}>
+            {isHost ? '👑 HOST' : '🎮 GUEST'}
+            <span className="opacity-60">•</span>
+            <span className="normal-case">{me?.nickname || 'You'}</span>
           </div>
-          
-          {/* Copy Link */}
-          <button onClick={copyLink} className="neo-button-secondary py-3! px-5! text-sm! flex items-center gap-2">
-            {copied ? (
-              <>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                </svg>
-                <span className="hidden sm:inline">Copied!</span>
-              </>
-            ) : (
-              <>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                <span className="hidden sm:inline">Copy Link</span>
-              </>
-            )}
-          </button>
-
-          {/* Back Button */}
-          <a href="/" className="text-neoTertiary/50 hover:text-neoTertiary text-sm font-display transition-colors">
-            ← Menu
-          </a>
         </div>
       </div>
 
-      {/* Your Role Badge */}
-      <div className="flex justify-center">
-        <div className={`inline-flex items-center gap-2 px-6 py-2 rounded-full font-display font-bold text-sm tracking-widest uppercase border-2 ${
-          isHost 
-            ? 'bg-neoPrimary/20 border-neoPrimary text-neoPrimary shadow-[0_0_20px_rgba(255,124,245,0.3)]' 
-            : 'bg-neoSecondary/20 border-neoSecondary text-neoSecondary shadow-[0_0_20px_rgba(0,251,251,0.3)]'
-        }`}>
-          {isHost ? '👑 HOST' : '🎮 GUEST'}
-          <span className="opacity-60">•</span>
-          <span className="normal-case">{me?.nickname || 'You'}</span>
+      {/* Join Another Game Quick Action */}
+      <div className="neo-container flex flex-col items-center justify-center w-full max-w-xl mx-auto p-6! border-2 border-neoSecondary/20">
+        <div className="flex items-center gap-2 justify-center mb-4">
+            <span className="text-white/60 font-display text-xs tracking-widest uppercase text-center w-full block">Farklı Bir Odaya Katıl / Join Another Game</span>
+        </div>
+        <div className="flex flex-col sm:flex-row items-center gap-3 w-full relative">
+            <input 
+              type="text" 
+              maxLength={6}
+              placeholder="CODE..."
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+              onKeyDown={(e) => { if (e.key === 'Enter' && joinCode.length >= 4) window.location.href = `/lobby?code=${joinCode}`; }}
+              className="w-full bg-neoBg/50 backdrop-blur-md border border-neoSecondary/30 rounded-2xl px-5 py-3 text-center text-lg font-display font-bold tracking-widest text-neoSecondary placeholder-neoSecondary/30 uppercase outline-none focus:border-neoSecondary focus:bg-neoBg transition-all"
+            />
+            <button 
+              onClick={() => {
+                if (joinCode.length >= 4) window.location.href = `/lobby?code=${joinCode}`;
+              }}
+              className="w-full sm:w-auto neo-button-secondary py-3! px-6! rounded-2xl! text-sm! font-bold shrink-0"
+            >
+              Jump 🚀
+            </button>
         </div>
       </div>
 
@@ -276,12 +334,18 @@ export default function LobbyApp() {
         )}
       </div>
 
-      {/* Share invite section */}
-      <div className="neo-container p-4! flex flex-col sm:flex-row items-center justify-center gap-3 text-center border border-neoSecondary/10">
-        <span className="text-white/40 font-body text-sm">Share this link with friends:</span>
-        <code className="text-neoSecondary font-display text-sm bg-neoBg/60 px-3 py-1 rounded-lg max-w-xs truncate">
-          {typeof window !== 'undefined' ? window.location.href : `...?code=${room.id}`}
-        </code>
+      {/* Social Links */}
+      <div className="neo-container p-4! border border-neoSecondary/10 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 bg-neoBg/50 max-w-2xl mx-auto mt-4">
+        <span className="text-white/40 font-display text-xs uppercase tracking-widest hidden md:block mr-2">Oluşturucuya Destek Ol / Support the Creator:</span>
+        <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="neo-button-secondary py-2! px-4! text-sm! flex items-center gap-2 border-white/10 hover:bg-[#333] hover:text-white hover:border-[#333] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)]! transition-all">
+          <span>🐙 GitHub</span>
+        </a>
+        <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="neo-button-secondary py-2! px-4! text-sm! flex items-center gap-2 border-neoPrimary/10 hover:bg-[#E1306C] hover:text-white hover:border-[#E1306C] hover:shadow-[0_0_15px_rgba(225,48,108,0.4)]! transition-all">
+          <span>📸 Instagram</span>
+        </a>
+        <a href="https://buymeacoffee.com" target="_blank" rel="noopener noreferrer" className="neo-button-secondary py-2! px-4! text-sm! flex items-center gap-2 border-[#FF813F]/10 hover:bg-[#FF813F] hover:text-white hover:border-[#FF813F] hover:shadow-[0_0_15px_rgba(255,129,63,0.4)]! transition-all">
+          <span>☕ Buy Me a Coffee</span>
+        </a>
       </div>
     </div>
   );
