@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { socket } from '../lib/socket.js';
+import { useTranslation } from '../hooks/useTranslation';
 
 export default function LobbyApp() {
+  const { t } = useTranslation();
   const [room, setRoom] = useState(null);
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
@@ -65,7 +67,7 @@ export default function LobbyApp() {
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
       setCopied(true);
-      showToast('Link copied to clipboard!', 'success');
+      showToast('Link copied / Link kopyalandı', 'success');
       setTimeout(() => setCopied(false), 2000);
     });
   };
@@ -74,7 +76,7 @@ export default function LobbyApp() {
     if (room?.id) {
       navigator.clipboard.writeText(room.id).then(() => {
         setCopied(true);
-        showToast('Room code copied!', 'success');
+        showToast('Code copied / Kod kopyalandı', 'success');
         setTimeout(() => setCopied(false), 2000);
       });
     }
@@ -89,7 +91,7 @@ export default function LobbyApp() {
     const nonHostPlayers = room?.players.filter(p => p.id !== room.host) || [];
     const allReady = nonHostPlayers.every(p => p.isReady) && nonHostPlayers.length >= 1;
     if (!allReady) {
-      showToast('All players must be ready before starting!', 'error');
+      showToast(t('waitingForOthersToReady'), 'error');
       return;
     }
     socket.emit('start_game');
@@ -100,10 +102,10 @@ export default function LobbyApp() {
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6">
       <div className="neo-container p-8! text-center max-w-md border-2 border-neoError/30">
         <div className="text-5xl mb-4">💀</div>
-        <h2 className="text-neoError text-2xl font-display font-bold mb-2">Oops!</h2>
+        <h2 className="text-neoError text-2xl font-display font-bold mb-2">{t('errorTitle')}</h2>
         <p className="text-neoError/80 font-body text-lg mb-6">{error}</p>
         <a href="/" className="neo-button-primary text-base! px-8! py-3! inline-block">
-          ← Back to Menu
+          {t('returnToMenu')}
         </a>
       </div>
 
@@ -113,13 +115,13 @@ export default function LobbyApp() {
             <svg className="w-5 h-5 text-neoSecondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <span className="text-neoSecondary font-display text-sm tracking-widest uppercase">Odaya Katıl / Join Game</span>
+            <span className="text-neoSecondary font-display text-sm tracking-widest uppercase">{t('joinGameTitle')}</span>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
             <input 
               type="text" 
               maxLength={6}
-              placeholder="ODA KODU"
+              placeholder={t('roomCodePlaceholder')}
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
               onKeyDown={(e) => { if (e.key === 'Enter' && joinCode.length >= 4) window.location.href = `/lobby?code=${joinCode}`; }}
@@ -131,7 +133,7 @@ export default function LobbyApp() {
               }}
               className="neo-button-secondary w-full sm:w-auto px-6! py-3! text-base! flex items-center justify-center gap-2"
             >
-              JOIN
+              {t('joinBtn')}
             </button>
         </div>
       </div>
@@ -142,7 +144,7 @@ export default function LobbyApp() {
   if (!room) return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
       <div className="w-16 h-16 border-4 border-neoSecondary/30 border-t-neoSecondary rounded-full animate-spin"></div>
-      <span className="text-neoSecondary text-2xl font-display text-center animate-pulse">Connecting to Arcade Server...</span>
+      <span className="text-neoSecondary text-2xl font-display text-center animate-pulse">{t('connecting')}</span>
     </div>
   );
 
@@ -173,7 +175,7 @@ export default function LobbyApp() {
       <div className="neo-container flex flex-col gap-6">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 w-full">
           <div className="text-neoSecondary font-display text-center md:text-left">
-            <h2 className="text-sm md:text-xl uppercase tracking-widest opacity-80">Room Code / Oda Kodu</h2>
+            <h2 className="text-sm md:text-xl uppercase tracking-widest opacity-80">{t('roomCodeTitle')}</h2>
             <div 
               className="text-5xl md:text-7xl font-extrabold tracking-[0.3em] drop-shadow-[0_0_15px_rgba(0,251,251,0.5)] cursor-pointer hover:scale-105 transition-transform"
               onClick={copyCode}
@@ -199,21 +201,21 @@ export default function LobbyApp() {
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                   </svg>
-                  <span className="hidden sm:inline">Copied!</span>
+                  <span className="hidden sm:inline">{t('copied')}</span>
                 </>
               ) : (
                 <>
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                   </svg>
-                  <span className="hidden sm:inline">Copy Link</span>
+                  <span className="hidden sm:inline">{t('copyLink')}</span>
                 </>
               )}
             </button>
 
             {/* Back Button */}
             <a href="/" className="text-neoTertiary/50 hover:text-neoTertiary text-sm font-display transition-colors">
-              ← Menu
+              {t('backToMenu')}
             </a>
           </div>
         </div>
@@ -225,9 +227,9 @@ export default function LobbyApp() {
               ? 'bg-neoPrimary/20 border-neoPrimary text-neoPrimary shadow-[0_0_20px_rgba(255,124,245,0.3)]' 
               : 'bg-neoSecondary/20 border-neoSecondary text-neoSecondary shadow-[0_0_20px_rgba(0,251,251,0.3)]'
           }`}>
-            {isHost ? '👑 HOST' : '🎮 GUEST'}
+            {isHost ? t('hostBadge') : t('guestBadge')}
             <span className="opacity-60">•</span>
-            <span className="normal-case">{me?.nickname || 'You'}</span>
+            <span className="normal-case">{me?.nickname || t('you')}</span>
           </div>
         </div>
       </div>
@@ -235,13 +237,13 @@ export default function LobbyApp() {
       {/* Join Another Game Quick Action */}
       <div className="neo-container flex flex-col items-center justify-center w-full max-w-xl mx-auto p-6! border-2 border-neoSecondary/20">
         <div className="flex items-center gap-2 justify-center mb-4">
-            <span className="text-white/60 font-display text-xs tracking-widest uppercase text-center w-full block">Farklı Bir Odaya Katıl / Join Another Game</span>
+            <span className="text-white/60 font-display text-xs tracking-widest uppercase text-center w-full block">{t('joinAnotherPrompt')}</span>
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full relative">
             <input 
               type="text" 
               maxLength={6}
-              placeholder="CODE..."
+              placeholder={t('roomCodePlaceholder')}
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
               onKeyDown={(e) => { if (e.key === 'Enter' && joinCode.length >= 4) window.location.href = `/lobby?code=${joinCode}`; }}
@@ -253,7 +255,7 @@ export default function LobbyApp() {
               }}
               className="w-full sm:w-auto neo-button-secondary py-3! px-6! rounded-2xl! text-sm! font-bold shrink-0"
             >
-              Jump 🚀
+              {t('jumpBtn')}
             </button>
         </div>
       </div>
@@ -261,18 +263,18 @@ export default function LobbyApp() {
       {/* Marquee Rules */}
       <div className="bg-[#ff5af9]/20 border border-neoPrimary/30 rounded-2xl overflow-hidden py-4 text-neoTertiary font-display italic text-2xl whitespace-nowrap shadow-[0_0_20px_rgba(255,254,172,0.1)]">
         <div className="animate-marquee inline-block whitespace-nowrap">
-          OYUN KURALLARI: Benden Başka Kimsenin Basmadığı Bir Tuşa Bas! Aksi Taktirde Elenirsin!&nbsp;&bull;&nbsp;GAME RULES: Press a key nobody else pressed! Otherwise you're eliminated!&nbsp;&bull;&nbsp;
+          {Array(10).fill(` ${t('marqueeRules')} • `).join('')}
         </div>
       </div>
 
       {/* Game Modes Placeholder */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {['Classic Chaos', 'Speed Demon', 'Memory Wipe'].map((mode, idx) => (
-          <div key={mode} className={`neo-container p-5! border-2 ${idx === 0 ? 'border-neoPrimary shadow-[0_0_20px_rgba(255,124,245,0.3)]' : 'border-transparent cursor-pointer hover:border-neoSecondary'} transition-all group relative`}>
-            <h3 className={`text-xl font-bold font-display ${idx === 0 ? 'text-neoPrimary' : 'text-white'}`}>{mode}</h3>
+        {[{title: t('classicMode'), desc: t('classicModeDesc')}, {title: t('quickMode'), desc: t('quickModeDesc')}, {title: 'Memory Wipe', desc: 'Hidden keys... coming soon'}].map((mode, idx) => (
+          <div key={mode.title} className={`neo-container p-5! border-2 ${idx === 0 ? 'border-neoPrimary shadow-[0_0_20px_rgba(255,124,245,0.3)]' : 'border-transparent cursor-not-allowed opacity-50'} transition-all group relative`}>
+            <h3 className={`text-xl font-bold font-display ${idx === 0 ? 'text-neoPrimary' : 'text-white'}`}>{mode.title}</h3>
             {idx === 0 && <span className="text-xs uppercase bg-neoPrimary text-neoBg px-2 py-1 rounded-full absolute -top-3 right-3 font-bold">Selected</span>}
             <div className="absolute -top-12 left-0 w-full bg-neoBg p-2 text-sm text-neoTertiary opacity-0 group-hover:opacity-100 transition-opacity rounded-lg z-20 shadow-lg pointer-events-none text-center">
-              Special rules for {mode} mode apply!
+              {mode.desc}
             </div>
           </div>
         ))}
@@ -284,7 +286,7 @@ export default function LobbyApp() {
           <div key={i} className={`h-36 rounded-4xl flex flex-col items-center justify-center border-4 transition-all duration-300 ${p ? (p.isReady ? 'border-[#00ff9d] bg-[#00ff9d]/10 scale-105' : 'border-neoTertiary bg-neoTertiary/10') : 'border-neoSurface border-dashed bg-black/30'}`}>
             {p ? (
               <>
-                <div className="w-14 h-14 bg-white/10 rounded-full mb-2 flex items-center justify-center border border-white/20 relative">
+                 <div className="w-14 h-14 bg-white/10 rounded-full mb-2 flex items-center justify-center border border-white/20 relative">
                   <span className="font-display font-bold text-lg">{p.nickname ? p.nickname.slice(0,3).toUpperCase() : p.id.slice(0,3)}</span>
                   {room.host === p.id && (
                     <span className="absolute -top-1 -right-1 text-sm">👑</span>
@@ -293,12 +295,12 @@ export default function LobbyApp() {
                 <span className="font-body text-xs text-white/70 mb-1 max-w-[80%] truncate text-center">
                   {p.nickname || p.id.slice(0,6)}
                 </span>
-                <span className={`font-bold font-display uppercase tracking-widest text-xs ${p.isReady ? 'text-[#00ff9d] drop-shadow-[0_0_10px_rgba(0,255,157,0.8)] animate-pulse-fast' : 'text-neoTertiary'}`}>
-                  {room.host === p.id ? (p.isReady ? 'READY' : 'HOST') : (p.isReady ? 'READY' : 'WAITING')}
+                <span className={`font-bold font-display text-[10px] md:text-sm uppercase tracking-widest ${p.isReady ? 'text-[#00ff9d] drop-shadow-[0_0_10px_rgba(0,255,157,0.8)] animate-pulse-fast' : 'text-neoTertiary'}`}>
+                  {p.isReady ? t('readyStatus') : t('waitingStatus')}
                 </span>
               </>
             ) : (
-              <span className="text-neoSurface opacity-50 font-display text-sm tracking-widest uppercase">Empty Slot</span>
+              <span className="text-neoSurface opacity-50 font-display text-xs md:text-sm tracking-widest uppercase">Empty Slot</span>
             )}
           </div>
         ))}
@@ -309,7 +311,7 @@ export default function LobbyApp() {
         {/* Guests see Ready button */}
         {!isHost && (
           <button onClick={toggleReady} className={`neo-button-secondary bg-neoBg hover:bg-neoSecondary ${me?.isReady ? 'border-[#00ff9d] text-[#00ff9d] hover:bg-[#00ff9d] hover:text-neoBg' : ''}`}>
-            {me?.isReady ? '🚫 CANCEL READY' : '✅ I AM READY'}
+             {me?.isReady ? t('waitingStatus').toUpperCase() : t('getReadyBtn')}
           </button>
         )}
 
@@ -318,16 +320,16 @@ export default function LobbyApp() {
           <div className="flex flex-col items-center gap-2">
             <button 
               onClick={startGame} 
-              className={`neo-button-primary text-xl px-12 py-5 ${!allReady && 'opacity-50 grayscale hover:scale-100 hover:shadow-none cursor-not-allowed'}`} 
+              className={`neo-button-primary text-base md:text-xl px-8 md:px-12 py-5 ${!allReady && 'opacity-50 grayscale hover:scale-100 hover:shadow-none cursor-not-allowed'}`} 
               disabled={!allReady}
             >
-              🚀 START GAME
+              🚀 {t('startGameBtn')}
             </button>
             {!allReady && (
-              <span className="text-neoTertiary/60 font-body text-sm animate-pulse">
+               <span className="text-neoTertiary/60 font-body text-xs md:text-sm animate-pulse text-center">
                 {nonHostPlayers.length === 0 
-                  ? 'Waiting for players to join...' 
-                  : 'Waiting for all players to be ready...'}
+                  ? t('waitingForPlayers') 
+                  : t('waitingForOthersToReady')}
               </span>
             )}
           </div>
@@ -336,7 +338,7 @@ export default function LobbyApp() {
 
       {/* Social Links */}
       <div className="neo-container p-4! border border-neoSecondary/10 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 bg-neoBg/50 max-w-2xl mx-auto mt-4">
-        <span className="text-white/40 font-display text-xs uppercase tracking-widest hidden md:block mr-2">Oluşturucuya Destek Ol / Support the Creator:</span>
+        <span className="text-white/40 font-display text-xs uppercase tracking-widest hidden md:block mr-2">{t('supportCreator')}</span>
         <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="neo-button-secondary py-2! px-4! text-sm! flex items-center gap-2 border-white/10 hover:bg-[#333] hover:text-white hover:border-[#333] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)]! transition-all">
           <span>🐙 GitHub</span>
         </a>

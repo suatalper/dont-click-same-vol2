@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 ---
 
 <html lang="en">
@@ -11,7 +12,8 @@ import '../styles/global.css';
     <title>Don't Click Same!</title>
   </head>
   <body class="relative min-h-screen flex flex-col items-center justify-start md:justify-center overflow-x-hidden py-12">
-    
+    <LanguageSwitcher client:load />
+
     <!-- Abstract Background Elements -->
     <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
       <div class="absolute top-20 left-20 w-32 h-32 bg-neoSecondary rounded-full mix-blend-screen filter blur-2xl opacity-40 animate-float"></div>
@@ -20,23 +22,24 @@ import '../styles/global.css';
     </div>
 
     <!-- Main Content Hero -->
-    <main class="relative z-10 flex flex-col items-center justify-center text-center w-full max-w-2xl px-2">
-      <h1 class="font-display font-extrabold text-4xl sm:text-5xl md:text-8xl italic text-transparent bg-clip-text bg-linear-to-br from-neoSecondary via-white to-neoPrimary mb-4 transform -rotate-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.5)] leading-tight">
+    <main class="relative z-10 flex flex-col items-center justify-center text-center w-full max-w-2xl px-2 mt-8 md:mt-0">
+      <h1 data-i18n="appName" class="font-display font-extrabold text-4xl sm:text-5xl md:text-8xl italic text-transparent bg-clip-text bg-linear-to-br from-neoSecondary via-white to-neoPrimary mb-4 transform -rotate-2 drop-shadow-[0_0_15px_rgba(0,251,251,0.5)] leading-tight">
         Don't Click Same!
       </h1>
       
-      <p class="text-neoTertiary font-body text-lg md:text-2xl max-w-lg mb-12 opacity-90 drop-shadow-md">
+      <p data-i18n="subtitle" class="text-neoTertiary font-body text-lg md:text-2xl max-w-lg mb-12 opacity-90 drop-shadow-md">
         The ultimate test of random speed. Pick a key. Don't match with anyone else. Survive the chaos!
       </p>
 
       <!-- Nickname Input -->
       <div class="w-full max-w-sm mb-8">
-        <label for="nickname-input" class="block text-neoSecondary font-display text-sm uppercase tracking-widest mb-2 opacity-80">Takma Ad / Nickname</label>
+        <label for="nickname-input" data-i18n="nicknameLabel" class="block text-neoSecondary font-display text-sm uppercase tracking-widest mb-2 opacity-80">Nickname</label>
         <input 
           id="nickname-input"
           type="text" 
           maxlength="12"
           placeholder="Player..."
+          data-i18n-placeholder="nicknamePlaceholder"
           class="w-full bg-neoSurface/80 backdrop-blur-md border-2 border-neoSecondary/40 rounded-2xl px-5 py-3 text-center text-xl font-display font-bold text-white placeholder-white/30 outline-none focus:border-neoSecondary focus:shadow-[0_0_25px_rgba(0,251,251,0.3)] transition-all duration-300"
         />
       </div>
@@ -53,8 +56,8 @@ import '../styles/global.css';
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
           </svg>
           <span class="flex flex-col items-start leading-tight">
-            <span class="text-sm opacity-70 normal-case tracking-normal">Oda Kur</span>
-            <span>CREATE GAME</span>
+            <span data-i18n="createGameSub" class="text-sm opacity-70 normal-case tracking-normal">Create Room</span>
+            <span data-i18n="createGame">CREATE GAME</span>
           </span>
         </button>
       </div>
@@ -62,7 +65,7 @@ import '../styles/global.css';
       <!-- Divider -->
       <div class="flex items-center gap-4 w-full max-w-md mb-8">
         <div class="flex-1 h-px bg-linear-to-r from-transparent via-neoSecondary/40 to-transparent"></div>
-        <span class="text-neoTertiary font-display text-sm tracking-widest uppercase opacity-60">veya / or</span>
+        <span data-i18n="or" class="text-neoTertiary font-display text-sm tracking-widest uppercase opacity-60">or</span>
         <div class="flex-1 h-px bg-linear-to-r from-transparent via-neoSecondary/40 to-transparent"></div>
       </div>
 
@@ -73,7 +76,7 @@ import '../styles/global.css';
             <svg class="w-5 h-5 text-neoSecondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <span class="text-neoSecondary font-display text-sm tracking-widest uppercase">Odaya Katıl / Join Game</span>
+            <span data-i18n="joinGameTitle" class="text-neoSecondary font-display text-sm tracking-widest uppercase">Join Game</span>
           </div>
           
           <div class="flex flex-col sm:flex-row gap-4 w-full">
@@ -81,7 +84,8 @@ import '../styles/global.css';
               id="room-code-input"
               type="text" 
               maxlength="6"
-              placeholder="ODA KODU"
+              placeholder="CODE..."
+              data-i18n-placeholder="roomCodePlaceholder"
               class="flex-1 w-full bg-neoBg/80 border-2 border-neoSecondary/30 rounded-2xl px-4 py-3 text-center text-2xl font-display font-extrabold tracking-[0.3em] text-neoSecondary placeholder-neoSecondary/30 uppercase outline-none focus:border-neoSecondary focus:shadow-[0_0_20px_rgba(0,251,251,0.3)] transition-all duration-300"
             />
             <button 
@@ -91,7 +95,7 @@ import '../styles/global.css';
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
-              JOIN
+              <span data-i18n="joinBtn">JOIN</span>
             </button>
           </div>
         </div>
@@ -108,11 +112,41 @@ import '../styles/global.css';
       </div>
 
     </main>
-    <div class="mt-12 text-center w-full text-neoSurface-variant text-sm font-body opacity-60">
+    <div data-i18n="footerText" class="mt-12 text-center w-full text-neoSurface-variant text-sm font-body opacity-60 px-4">
       Arcade Action &bull; Neo-Whimsical UI &bull; Fast Paced Multiplayer
     </div>
 
     <script>
+      import { translations, getLang } from '../i18n/translations';
+
+      function updateDOMTexts() {
+        const lang = getLang();
+        const dict = translations[lang] || translations['en'];
+        
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n') as keyof typeof dict | null;
+          if (key && dict[key]) {
+             // For elements that have children/icons AND text, we might overwrite icons!
+             // That's why I wrapped targeted text inside <span> before doing this.
+             el.textContent = dict[key];
+          }
+        });
+
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          const key = el.getAttribute('data-i18n-placeholder') as keyof typeof dict | null;
+          if (key && dict[key]) {
+             el.setAttribute('placeholder', dict[key]);
+          }
+        });
+      }
+
+      window.addEventListener('lang_changed', updateDOMTexts);
+      
+      // Initial render sync
+      updateDOMTexts();
+
+      // --- Interaction Logic Below ---
+
       const btnCreate = document.getElementById('btn-create-game');
       const btnJoin = document.getElementById('btn-join-game');
       const roomCodeInput = document.getElementById('room-code-input') as HTMLInputElement | null;
@@ -120,11 +154,9 @@ import '../styles/global.css';
       const errorToast = document.getElementById('error-toast');
       const errorToastMessage = document.getElementById('error-toast-message');
 
-      // Auto-uppercase room code input
       if (roomCodeInput) {
         roomCodeInput.addEventListener('input', () => {
-          roomCodeInput.value = 
-            roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          roomCodeInput.value = roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
         });
       }
 
@@ -145,7 +177,6 @@ import '../styles/global.css';
         return val || `Player${Math.floor(Math.random() * 999)}`;
       }
 
-      // CREATE GAME — just navigate to lobby with action=create
       btnCreate?.addEventListener('click', () => {
         const nickname = getNickname();
         sessionStorage.setItem('dcs_nickname', nickname);
@@ -153,11 +184,13 @@ import '../styles/global.css';
         window.location.href = '/lobby';
       });
 
-      // JOIN GAME — validate code, then navigate to lobby with code
       btnJoin?.addEventListener('click', () => {
         const code = roomCodeInput?.value?.trim().toUpperCase();
         if (!code || code.length < 4) {
-          showError('Please enter a valid Room Code (4-6 characters).');
+          // Dynamic error text translation
+          const lang = getLang();
+          const errText = lang === 'tr' ? 'Lütfen geçerli bir kod girin (4-6 karakter).' : 'Please enter a valid Room Code (4-6 characters).';
+          showError(errText);
           roomCodeInput?.focus();
           return;
         }

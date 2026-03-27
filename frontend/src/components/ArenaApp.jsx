@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { socket } from '../lib/socket.js';
+import { useTranslation } from '../hooks/useTranslation';
 
 export default function ArenaApp() {
+  const { t } = useTranslation();
   const [room, setRoom] = useState(null);
   const [roundState, setRoundState] = useState('waiting'); // waiting, active, reveal
   const [activeKeys, setActiveKeys] = useState([]);
@@ -23,7 +25,7 @@ export default function ArenaApp() {
         else setRoom(res.room);
       });
     } else {
-      setError('No room code provided.');
+      setError(t('noRoomProvided'));
     }
 
     socket.on('room_state_update', (updatedRoom) => {
@@ -84,10 +86,10 @@ export default function ArenaApp() {
       window.removeEventListener('keydown', handleKeyDown);
       clearInterval(timerInterval.current);
     };
-  }, [roundState, activeKeys]);
+  }, [roundState, activeKeys, t]);
 
   if (error) return <div className="text-neoError text-3xl font-display text-center m-auto drop-shadow-lg p-10">{error}</div>;
-  if (!room) return <div className="text-neoSecondary text-2xl font-display text-center animate-pulse m-auto">Warming up Arena...</div>;
+  if (!room) return <div className="text-neoSecondary text-2xl font-display text-center animate-pulse m-auto">{t('warmingUp')}</div>;
 
   const progressPercent = Math.max(0, (timeLeft / maxTime) * 100);
   const isHost = room.host === socket.id;
@@ -98,9 +100,9 @@ export default function ArenaApp() {
       {/* Top Header / Timer */}
       <div className="w-full flex flex-col items-center">
         <h2 className="text-neoTertiary font-display text-2xl tracking-widest uppercase mb-4 drop-shadow-[0_0_10px_rgba(255,254,172,0.8)]">
-          {roundState === 'waiting' && 'Waiting for Host...'}
-          {roundState === 'active' && 'SURVIVE!'}
-          {roundState === 'reveal' && 'CLASH REVEAL!'}
+          {roundState === 'waiting' && t('waitingForHost')}
+          {roundState === 'active' && t('survive')}
+          {roundState === 'reveal' && t('clashReveal')}
         </h2>
 
         <div className="w-full max-w-4xl h-8 bg-neoSurface rounded-full overflow-hidden border-2 border-neoPrimary/30 shadow-[0_0_20px_rgba(255,124,245,0.2)]">
@@ -154,7 +156,7 @@ export default function ArenaApp() {
             <div key={p.id} className={`w-32 h-40 rounded-3xl border-4 flex flex-col items-center justify-center transition-all duration-500 relative overflow-hidden ${cardStyle}`}>
               <div className="text-xl font-display font-bold z-10">{p.nickname || p.id.slice(0,3)}</div>
               {p.lockedKey !== null && typeof p.lockedKey === 'boolean' && (
-                <div className="absolute bottom-2 text-xs uppercase tracking-widest font-display font-bold">LOCKED</div>
+                <div className="absolute bottom-2 text-xs uppercase tracking-widest font-display font-bold">{t('locked')}</div>
               )}
               {p.eliminated && (
                 <div className="absolute inset-0 flex items-center justify-center bg-neoError/50">
@@ -174,7 +176,7 @@ export default function ArenaApp() {
       {roundState === 'reveal' && isHost && (
         <div className="mt-8">
            <button onClick={() => socket.emit('start_game')} className="neo-button-primary shadow-[0_0_40px_rgba(255,124,245,0.6)] animate-pulse">
-             START NEXT ROUND
+             {t('startNextRound')}
            </button>
         </div>
       )}

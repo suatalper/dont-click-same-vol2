@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import ArenaApp from '../components/ArenaApp.jsx';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 ---
 
 <html lang="en">
@@ -11,6 +12,7 @@ import ArenaApp from '../components/ArenaApp.jsx';
     <title>Arena - Don't Click Same!</title>
   </head>
   <body class="relative min-h-screen bg-neoBg overflow-hidden flex flex-col items-center justify-center p-4">
+    <LanguageSwitcher client:load />
     
     <!-- Arena Background Element -->
     <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">

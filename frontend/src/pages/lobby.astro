@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import LobbyApp from '../components/LobbyApp.jsx';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 ---
 
 <html lang="en">
@@ -11,6 +12,7 @@ import LobbyApp from '../components/LobbyApp.jsx';
     <title>Lobby - Don't Click Same!</title>
   </head>
   <body class="relative min-h-screen bg-neoBg overflow-x-hidden flex flex-col items-center justify-start md:justify-center pt-8 pb-32 md:py-10">
+    <LanguageSwitcher client:load />
     
     <!-- Abstract Background Elements -->
     <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
