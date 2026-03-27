@@ -6,12 +6,14 @@ const cors = require('cors');
 const gameLogic = require('./gameLogic');
 
 const app = express();
-app.use(cors());
+app.use(cors({
+  origin: ["https://dontclickame.vercel.app", "http://localhost:4321"]
+}));
 
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: "*", // We will refine this later
+    origin: ["https://dontclickame.vercel.app", "http://localhost:4321"],
     methods: ["GET", "POST"]
   }
 });
