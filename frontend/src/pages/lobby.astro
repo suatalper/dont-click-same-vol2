@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import LobbyApp from '../components/LobbyApp.jsx';
+import GameContainer from '../components/GameContainer.jsx';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 ---
 
@@ -9,7 +9,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lobby - Don't Click Same!</title>
+    <title>Don't Click Same! - Game</title>
   </head>
   <body class="relative min-h-screen bg-neoBg overflow-x-hidden flex flex-col items-center justify-start md:justify-center pt-8 pb-32 md:py-10">
     <LanguageSwitcher client:load />
@@ -20,9 +20,9 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
       <div class="absolute bottom-10 right-10 w-64 h-64 bg-neoPrimary rounded-[100px] mix-blend-screen filter blur-[100px] opacity-20 animate-float-delayed"></div>
     </div>
     
-    <!-- Main React App -->
-    <main class="relative z-10 w-full max-w-6xl p-4">
-      <LobbyApp client:load />
+    <!-- SPA Game Container - Handles Lobby and Arena without page navigation -->
+    <main class="relative z-10 w-full max-w-7xl p-4">
+      <GameContainer client:load />
     </main>
 
   </body>

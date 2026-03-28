@@ -36,10 +36,8 @@ export default function LobbyApp() {
 
     const handleGameStarted = (data) => {
       console.log('[LOBBY] Game started event received!', data);
-      const currentCode = new URLSearchParams(window.location.search).get('code');
-      console.log('[LOBBY] Redirecting to arena with code:', currentCode);
-      // IMPORTANT: Socket stays connected during this navigation
-      window.location.href = `/arena?code=${currentCode}`;
+      // NOTE: GameContainer handles the screen transition
+      // We don't navigate here - just let the event bubble up to GameContainer
     };
 
     const handleRoomError = (data) => {
