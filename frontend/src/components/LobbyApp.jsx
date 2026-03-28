@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { socket } from '../lib/socket.js';
+import { socket, connectSocket } from '../lib/socket.js';
 import { useTranslation } from '../hooks/useTranslation';
 
 export default function LobbyApp() {
@@ -17,11 +17,8 @@ export default function LobbyApp() {
   }, []);
 
   useEffect(() => {
-    // Connect socket
-    if (!socket.connected) {
-      console.log('[LOBBY] Connecting socket...');
-      socket.connect();
-    }
+    // Use the singleton connection manager
+    connectSocket();
 
     const searchParams = new URLSearchParams(window.location.search);
     const code = searchParams.get('code');
@@ -41,7 +38,7 @@ export default function LobbyApp() {
       console.log('[LOBBY] Game started event received!', data);
       const currentCode = new URLSearchParams(window.location.search).get('code');
       console.log('[LOBBY] Redirecting to arena with code:', currentCode);
-      // Use window.location.href for full page navigation to ensure proper state reset
+      // IMPORTANT: Socket stays connected during this navigation
       window.location.href = `/arena?code=${currentCode}`;
     };
 
@@ -51,68 +48,62 @@ export default function LobbyApp() {
       showToast(data.error || 'Room error occurred', 'error');
     };
 
-    const handleConnectError = (error) => {
-      console.error('[LOBBY] Socket connection error:', error);
-      setError('Connection failed. Please check your internet and try again.');
-    };
-
-    const handleDisconnect = (reason) => {
-      console.warn('[LOBBY] Socket disconnected:', reason);
-      if (reason === 'io server disconnect') {
-        // Server disconnected the socket, try to reconnect
-        socket.connect();
-      }
-    };
-
     // Attach listeners before emitting any events
     socket.on('room_state_update', handleRoomStateUpdate);
     socket.on('game_started', handleGameStarted);
     socket.on('room_error', handleRoomError);
-    socket.on('connect_error', handleConnectError);
-    socket.on('disconnect', handleDisconnect);
 
-    if (action === 'create' && !code) {
-      // Create a new room
-      console.log('[LOBBY] Creating room...');
-      socket.emit('create_room', { nickname }, (res) => {
-        if (res.error) {
-          console.error('[LOBBY] Create room error:', res.error);
-          setError(res.error);
-        } else {
-          console.log('[LOBBY] Room created successfully:', res.room.id);
-          setRoom(res.room);
-          // Update URL with the room code
-          window.history.replaceState(null, '', `?code=${res.room.id}`);
-        }
-      });
-    } else if (code) {
-      // Join an existing room
-      console.log('[LOBBY] Joining room:', code);
-      socket.emit('join_room', { code, nickname }, (res) => {
-        if (res.error) {
-          console.error('[LOBBY] Join room error:', res.error);
-          setError(res.error);
-        } else {
-          console.log('[LOBBY] Joined room successfully:', code);
-          setRoom(res.room);
-        }
-      });
-    } else {
-      setError('No room code provided. Please go back and create or join a game.');
-    }
+    // Wait for connection before emitting
+    const emitWhenReady = () => {
+      if (!socket.connected) {
+        console.log('[LOBBY] Waiting for socket connection...');
+        setTimeout(emitWhenReady, 100);
+        return;
+      }
 
-    // Cleanup function - CRITICAL for preventing ghost connections
+      if (action === 'create' && !code) {
+        // Create a new room
+        console.log('[LOBBY] Creating room...');
+        socket.emit('create_room', { nickname }, (res) => {
+          if (res.error) {
+            console.error('[LOBBY] Create room error:', res.error);
+            setError(res.error);
+          } else {
+            console.log('[LOBBY] Room created successfully:', res.room.id);
+            setRoom(res.room);
+            // Update URL with the room code
+            window.history.replaceState(null, '', `?code=${res.room.id}`);
+          }
+        });
+      } else if (code) {
+        // Join an existing room
+        console.log('[LOBBY] Joining room:', code);
+        socket.emit('join_room', { code, nickname }, (res) => {
+          if (res.error) {
+            console.error('[LOBBY] Join room error:', res.error);
+            setError(res.error);
+          } else {
+            console.log('[LOBBY] Joined room successfully:', code);
+            setRoom(res.room);
+          }
+        });
+      } else {
+        setError('No room code provided. Please go back and create or join a game.');
+      }
+    };
+
+    emitWhenReady();
+
+    // Cleanup function - Remove listeners but DO NOT disconnect socket
     return () => {
-      console.log('[LOBBY] Component unmounting - cleaning up socket listeners');
+      console.log('[LOBBY] Component unmounting - removing listeners only (socket stays connected)');
       socket.off('room_state_update', handleRoomStateUpdate);
       socket.off('game_started', handleGameStarted);
       socket.off('room_error', handleRoomError);
-      socket.off('connect_error', handleConnectError);
-      socket.off('disconnect', handleDisconnect);
       
-      // Note: We don't disconnect the socket here because the user might be
-      // navigating to the arena. The socket will naturally disconnect when
-      // the user closes the tab/browser, triggering the backend's handleDisconnect
+      // CRITICAL: DO NOT call socket.disconnect() here!
+      // The socket must persist during Lobby → Arena transition
+      // It will only disconnect when the browser tab/window closes
     };
   }, [showToast]);
 

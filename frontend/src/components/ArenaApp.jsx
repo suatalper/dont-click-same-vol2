@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { socket } from '../lib/socket.js';
+import { socket, connectSocket } from '../lib/socket.js';
 import { useTranslation } from '../hooks/useTranslation';
 
 // Hook to detect mobile view
@@ -38,11 +38,8 @@ export default function ArenaApp() {
   const preRoundInterval = useRef(null);
 
   useEffect(() => {
-    // Connect socket if not already connected
-    if (!socket.connected) {
-      console.log('[ARENA] Connecting socket...');
-      socket.connect();
-    }
+    // Use the singleton connection manager
+    connectSocket();
 
     const searchParams = new URLSearchParams(window.location.search);
     const code = searchParams.get('code');
@@ -145,26 +142,37 @@ export default function ArenaApp() {
 
     window.addEventListener('keydown', handleKeyDown);
 
-    // Join room after listeners are set up
-    if (code) {
-      const nickname = sessionStorage.getItem('dcs_nickname') || `Player${Math.floor(Math.random() * 999)}`;
-      console.log('[ARENA] Joining room:', code);
-      socket.emit('join_room', { code, nickname }, (res) => {
-        if (res.error) {
-          console.error('[ARENA] Join room error:', res.error);
-          setError(res.error);
-        } else {
-          console.log('[ARENA] Joined room successfully');
-          setRoom(res.room);
-        }
-      });
-    } else {
-      setError(t('noRoomProvided'));
-    }
+    // Wait for connection before emitting
+    const emitWhenReady = () => {
+      if (!socket.connected) {
+        console.log('[ARENA] Waiting for socket connection...');
+        setTimeout(emitWhenReady, 100);
+        return;
+      }
 
-    // Cleanup function - CRITICAL for preventing ghost connections
+      // Join room after listeners are set up and socket is connected
+      if (code) {
+        const nickname = sessionStorage.getItem('dcs_nickname') || `Player${Math.floor(Math.random() * 999)}`;
+        console.log('[ARENA] Joining room:', code);
+        socket.emit('join_room', { code, nickname }, (res) => {
+          if (res.error) {
+            console.error('[ARENA] Join room error:', res.error);
+            setError(res.error);
+          } else {
+            console.log('[ARENA] Joined room successfully');
+            setRoom(res.room);
+          }
+        });
+      } else {
+        setError(t('noRoomProvided'));
+      }
+    };
+
+    emitWhenReady();
+
+    // Cleanup function - Remove listeners but DO NOT disconnect socket
     return () => {
-      console.log('[ARENA] Component unmounting - cleaning up');
+      console.log('[ARENA] Component unmounting - removing listeners only (socket stays connected)');
       socket.off('room_state_update', handleRoomStateUpdate);
       socket.off('pre_round_started', handlePreRoundStarted);
       socket.off('round_started', handleRoundStarted);
@@ -175,6 +183,10 @@ export default function ArenaApp() {
       window.removeEventListener('keydown', handleKeyDown);
       cancelAnimationFrame(timerInterval.current);
       cancelAnimationFrame(preRoundInterval.current);
+      
+      // CRITICAL: DO NOT call socket.disconnect() here!
+      // The socket must persist across all game states
+      // It will only disconnect when the browser tab/window closes
     };
   }, [roundState, activeKeys, t]);
 
