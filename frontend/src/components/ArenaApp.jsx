@@ -71,9 +71,11 @@ export default function ArenaApp() {
         cancelAnimationFrame(preRoundInterval.current);
       }
       
-      // Start smooth requestAnimationFrame timer
+      // Start smooth requestAnimationFrame timer with safety checks
       const animate = () => {
-        const remaining = Math.max(0, endTime - Date.now());
+        // CRITICAL FIX: Parse endTime safely and prevent NaN
+        const safeEndTime = typeof endTime === 'number' && !isNaN(endTime) ? endTime : Date.now() + 3000;
+        const remaining = Math.max(0, safeEndTime - Date.now());
         setTimeLeft(remaining);
         if (remaining > 0) {
           preRoundInterval.current = requestAnimationFrame(animate);
@@ -102,9 +104,11 @@ export default function ArenaApp() {
         cancelAnimationFrame(timerInterval.current);
       }
       
-      // Start smooth requestAnimationFrame timer synced to server master clock
+      // Start smooth requestAnimationFrame timer synced to server master clock with safety checks
       const animate = () => {
-        const remaining = Math.max(0, endTime - Date.now());
+        // CRITICAL FIX: Parse endTime safely and prevent NaN
+        const safeEndTime = typeof endTime === 'number' && !isNaN(endTime) ? endTime : Date.now() + 5000;
+        const remaining = Math.max(0, safeEndTime - Date.now());
         setTimeLeft(remaining);
         if (remaining > 0) {
           timerInterval.current = requestAnimationFrame(animate);
@@ -196,7 +200,8 @@ export default function ArenaApp() {
   if (error) return <div className="text-neoError text-3xl font-display text-center m-auto drop-shadow-lg p-10">{error}</div>;
   if (!room) return <div className="text-neoSecondary text-2xl font-display text-center animate-pulse m-auto">{t('warmingUp')}</div>;
 
-  const progressPercent = Math.max(0, (timeLeft / maxTime) * 100);
+  // CRITICAL FIX: Prevent NaN in progress calculation
+  const progressPercent = Math.max(0, Math.min(100, (timeLeft / Math.max(1, maxTime)) * 100));
   const isHost = room.host === socket.id;
   const me = room.players.find(p => p.id === socket.id);
 
@@ -398,10 +403,11 @@ export default function ArenaApp() {
         </div>
       </div>
 
+      {/* CRITICAL FIX: Timer bar visible on ALL screen sizes - no hidden classes */}
       {roundState !== 'waiting' && (
         <div className="w-full flex items-center justify-center gap-4 mb-4 px-4 md:px-12">
           <div className="flex-1 max-w-4xl h-4 md:h-8 bg-neoSurface rounded-full overflow-hidden border-2 border-neoPrimary/30 shadow-[0_0_20px_rgba(255,124,245,0.2)]">
-            <div 
+            <div
               className={`h-full transition-all duration-75 ease-linear ${roundState === 'pre_round' ? 'bg-neoTertiary' : barColorClass}`}
               style={{ width: `${(roundState === 'active' || roundState === 'pre_round') ? progressPercent : (roundState === 'reveal' ? 0 : 100)}%` }}
             />
@@ -520,14 +526,24 @@ export default function ArenaApp() {
         })}
       </div>
 
-      {/* Host Controls - Hidden since auto-advance is now enabled */}
-      <div className="mt-8 h-16 flex items-center justify-center">
-         {roundState === 'reveal' && (
-          <div className="text-neoTertiary font-display text-sm md:text-lg animate-pulse">
-            {t('nextRoundStarting') || 'Next round starting soon...'}
+      {/* Beautiful Intermission Overlay - Next Round Starting */}
+      {roundState === 'reveal' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-md bg-black/50 animate-[fadeIn_0.5s_ease-out]">
+          <div className="flex flex-col items-center gap-6 animate-[slideDown_0.8s_ease-out]">
+            <div className="text-5xl md:text-7xl font-display font-extrabold italic text-center text-pink-500 drop-shadow-[0_0_20px_rgba(236,72,153,0.8)] animate-pulse-glow">
+              ROUND {currentRoundNum + 1}
+            </div>
+            <div className="text-3xl md:text-5xl font-display font-bold text-center text-neoSecondary drop-shadow-[0_0_15px_rgba(0,251,251,0.8)] animate-pulse">
+              STARTING...
+            </div>
+            <div className="flex gap-2 mt-4">
+              <div className="w-3 h-3 bg-pink-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+              <div className="w-3 h-3 bg-neoSecondary rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+              <div className="w-3 h-3 bg-neoTertiary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
     </div>
   );

@@ -166,12 +166,13 @@ function handleConnection(io, socket) {
       console.log(`[START_GAME] Game starting in room ${roomCode} - Broadcasting to ${room.players.length} players`);
       io.to(roomCode).emit('game_started', { roomCode: roomCode });
       
-      // Small delay to ensure clients receive the event before pre_round starts
+      // CRITICAL FIX: 1500ms delay to prevent race condition (clients need time to unmount Lobby and mount Arena)
       setTimeout(() => {
         if (rooms[roomCode]) {
+          console.log(`[START_GAME] Delay complete - now starting pre-round for room ${roomCode}`);
           startPreRound(io, roomCode, room);
         }
-      }, 500);
+      }, 1500);
     } catch (error) {
       console.error(`[ERROR] start_game failed for socket ${socket.id}:`, error);
     }
@@ -395,7 +396,8 @@ function startPreRound(io, code, room) {
   });
 
   const PRE_ROUND_DURATION = 3000;
-  const preRoundEndTime = Date.now() + PRE_ROUND_DURATION;
+  // CRITICAL FIX: Ensure endTime is a strict integer timestamp
+  const preRoundEndTime = Math.floor(Date.now() + PRE_ROUND_DURATION);
 
   console.log(`[PRE_ROUND] Starting pre-round ${room.currentRound} in room ${code} - endTime: ${preRoundEndTime}`);
 
@@ -415,7 +417,8 @@ function startPreRound(io, code, room) {
 function startActiveRound(io, code, room) {
   room.state = 'playing';
   room.roundStartTime = Date.now();
-  const roundEndTime = room.roundStartTime + room.currentDuration;
+  // CRITICAL FIX: Ensure endTime is a strict integer timestamp
+  const roundEndTime = Math.floor(room.roundStartTime + room.currentDuration);
   
   console.log(`[ACTIVE_ROUND] Starting active round in room ${code} - endTime: ${roundEndTime}, duration: ${room.currentDuration}ms`);
   
