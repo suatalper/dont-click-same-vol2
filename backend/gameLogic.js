@@ -70,7 +70,7 @@ function handleConnection(io, socket) {
         const nonHostPlayers = room.players.filter(p => p.id !== room.host);
         const allReady = nonHostPlayers.every(p => p.isReady) && nonHostPlayers.length >= 1;
         if (!allReady) {
-          return; 
+          return;
         }
         
         // Reset player scores for a newly started game
@@ -83,9 +83,18 @@ function handleConnection(io, socket) {
         room.totalRounds = options?.totalRounds || 7;
         room.currentRound = 0;
         room.isStarted = true;
-        io.to(code).emit('game_started');
+        room.state = 'starting';
         
-        startPreRound(io, code, room);
+        // Broadcast game_started event to ALL players in the room
+        console.log(`Game starting in room ${code} - Broadcasting to all players`);
+        io.to(code).emit('game_started', { roomCode: code });
+        
+        // Small delay to ensure clients receive the event before pre_round starts
+        setTimeout(() => {
+          if (rooms[code]) {
+            startPreRound(io, code, room);
+          }
+        }, 500);
         break;
       }
     }

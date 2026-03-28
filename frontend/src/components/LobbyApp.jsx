@@ -26,6 +26,24 @@ export default function LobbyApp() {
     // Clear action so refresh doesn't duplicate
     sessionStorage.removeItem('dcs_action');
 
+    // Set up socket event listeners FIRST before any emissions
+    const handleRoomStateUpdate = (updatedRoom) => {
+      console.log('Room state updated:', updatedRoom);
+      setRoom(updatedRoom);
+    };
+
+    const handleGameStarted = (data) => {
+      console.log('Game started event received!', data);
+      const currentCode = new URLSearchParams(window.location.search).get('code');
+      console.log('Redirecting to arena with code:', currentCode);
+      // Use window.location.href for full page navigation to ensure proper state reset
+      window.location.href = `/arena?code=${currentCode}`;
+    };
+
+    // Attach listeners before emitting any events
+    socket.on('room_state_update', handleRoomStateUpdate);
+    socket.on('game_started', handleGameStarted);
+
     if (action === 'create' && !code) {
       // Create a new room
       socket.emit('create_room', { nickname }, (res) => {
@@ -50,18 +68,9 @@ export default function LobbyApp() {
       setError('No room code provided. Please go back and create or join a game.');
     }
 
-    socket.on('room_state_update', (updatedRoom) => {
-      setRoom(updatedRoom);
-    });
-
-    socket.on('game_started', () => {
-      const currentCode = new URLSearchParams(window.location.search).get('code');
-      window.location.href = `/arena?code=${currentCode}`;
-    });
-
     return () => {
-      socket.off('room_state_update');
-      socket.off('game_started');
+      socket.off('room_state_update', handleRoomStateUpdate);
+      socket.off('game_started', handleGameStarted);
     };
   }, []);
 
