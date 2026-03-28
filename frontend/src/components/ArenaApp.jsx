@@ -24,6 +24,9 @@ export default function ArenaApp() {
   const { width } = useWindowSize();
   const isMobile = width < 768;
 
+  // CRITICAL FIX: Prevent hydration mismatch by tracking client-side mount
+  const [isMounted, setIsMounted] = useState(false);
+
   const [room, setRoom] = useState(null);
   const [roundState, setRoundState] = useState('waiting'); // waiting, pre_round, active, reveal, ended
   const [activeKeys, setActiveKeys] = useState([]);
@@ -36,6 +39,11 @@ export default function ArenaApp() {
 
   const timerInterval = useRef(null);
   const preRoundInterval = useRef(null);
+
+  // CRITICAL FIX: Set isMounted to true on client-side mount
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
     // Socket is already connected and player is already in the room
@@ -71,17 +79,20 @@ export default function ArenaApp() {
         cancelAnimationFrame(preRoundInterval.current);
       }
       
-      // Start smooth requestAnimationFrame timer with safety checks
-      const animate = () => {
-        // CRITICAL FIX: Parse endTime safely and prevent NaN
-        const safeEndTime = typeof endTime === 'number' && !isNaN(endTime) ? endTime : Date.now() + 3000;
-        const remaining = Math.max(0, safeEndTime - Date.now());
-        setTimeLeft(remaining);
-        if (remaining > 0) {
-          preRoundInterval.current = requestAnimationFrame(animate);
-        }
-      };
-      preRoundInterval.current = requestAnimationFrame(animate);
+      // CRITICAL FIX: Only run requestAnimationFrame on client-side after mount
+      if (typeof window !== 'undefined') {
+        // Start smooth requestAnimationFrame timer with safety checks
+        const animate = () => {
+          // CRITICAL FIX: Parse endTime safely and prevent NaN
+          const safeEndTime = typeof endTime === 'number' && !isNaN(endTime) ? endTime : Date.now() + 3000;
+          const remaining = Math.max(0, safeEndTime - Date.now());
+          setTimeLeft(remaining);
+          if (remaining > 0) {
+            preRoundInterval.current = requestAnimationFrame(animate);
+          }
+        };
+        preRoundInterval.current = requestAnimationFrame(animate);
+      }
     };
 
     const handleRoundStarted = ({ activeKeys, endTime }) => {
@@ -104,17 +115,20 @@ export default function ArenaApp() {
         cancelAnimationFrame(timerInterval.current);
       }
       
-      // Start smooth requestAnimationFrame timer synced to server master clock with safety checks
-      const animate = () => {
-        // CRITICAL FIX: Parse endTime safely and prevent NaN
-        const safeEndTime = typeof endTime === 'number' && !isNaN(endTime) ? endTime : Date.now() + 5000;
-        const remaining = Math.max(0, safeEndTime - Date.now());
-        setTimeLeft(remaining);
-        if (remaining > 0) {
-          timerInterval.current = requestAnimationFrame(animate);
-        }
-      };
-      timerInterval.current = requestAnimationFrame(animate);
+      // CRITICAL FIX: Only run requestAnimationFrame on client-side after mount
+      if (typeof window !== 'undefined') {
+        // Start smooth requestAnimationFrame timer synced to server master clock with safety checks
+        const animate = () => {
+          // CRITICAL FIX: Parse endTime safely and prevent NaN
+          const safeEndTime = typeof endTime === 'number' && !isNaN(endTime) ? endTime : Date.now() + 5000;
+          const remaining = Math.max(0, safeEndTime - Date.now());
+          setTimeLeft(remaining);
+          if (remaining > 0) {
+            timerInterval.current = requestAnimationFrame(animate);
+          }
+        };
+        timerInterval.current = requestAnimationFrame(animate);
+      }
     };
 
     const handleRoundEnded = ({ players, isGameOver }) => {
@@ -200,8 +214,11 @@ export default function ArenaApp() {
   if (error) return <div className="text-neoError text-3xl font-display text-center m-auto drop-shadow-lg p-10">{error}</div>;
   if (!room) return <div className="text-neoSecondary text-2xl font-display text-center animate-pulse m-auto">{t('warmingUp')}</div>;
 
-  // CRITICAL FIX: Prevent NaN in progress calculation
-  const progressPercent = Math.max(0, Math.min(100, (timeLeft / Math.max(1, maxTime)) * 100));
+  // CRITICAL FIX: Prevent NaN in progress calculation and hydration mismatch
+  // During SSR or before mount, use safe default values
+  const progressPercent = isMounted
+    ? Math.max(0, Math.min(100, (timeLeft / Math.max(1, maxTime)) * 100))
+    : 100; // Default to full bar during SSR
   const isHost = room.host === socket.id;
   const me = room.players.find(p => p.id === socket.id);
 
@@ -404,6 +421,7 @@ export default function ArenaApp() {
       </div>
 
       {/* CRITICAL FIX: Timer bar visible on ALL screen sizes - no hidden classes */}
+      {/* HYDRATION FIX: Only render dynamic timer values after client mount */}
       {roundState !== 'waiting' && (
         <div className="w-full flex items-center justify-center gap-4 mb-4 px-4 md:px-12">
           <div className="flex-1 max-w-4xl h-4 md:h-8 bg-neoSurface rounded-full overflow-hidden border-2 border-neoPrimary/30 shadow-[0_0_20px_rgba(255,124,245,0.2)]">
@@ -414,7 +432,7 @@ export default function ArenaApp() {
           </div>
           {(roundState === 'active' || roundState === 'pre_round') && (
             <div className={`font-display font-black text-2xl md:text-4xl tabular-nums w-20 text-right ${panicClass ? panicClass : 'text-white'}`}>
-              {(timeLeft / 1000).toFixed(1)}s
+              {isMounted ? `${(timeLeft / 1000).toFixed(1)}s` : '0.0s'}
             </div>
           )}
         </div>
