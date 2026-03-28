@@ -12,7 +12,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
     <title>Don't Click Same! - Game</title>
   </head>
   <body class="relative min-h-screen bg-neoBg overflow-x-hidden flex flex-col items-center justify-start md:justify-center pt-8 pb-32 md:py-10">
-    <LanguageSwitcher client:load />
+    <LanguageSwitcher client:only="react" />
     
     <!-- Abstract Background Elements -->
     <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
@@ -22,7 +22,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
     
     <!-- SPA Game Container - Handles Lobby and Arena without page navigation -->
     <main class="relative z-10 w-full max-w-7xl p-4">
-      <GameContainer client:load />
+      <GameContainer client:only="react" />
     </main>
 
   </body>

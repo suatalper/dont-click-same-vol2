@@ -12,7 +12,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
     <title>Don't Click Same!</title>
   </head>
   <body class="relative min-h-screen flex flex-col items-center justify-start md:justify-center overflow-x-hidden py-12">
-    <LanguageSwitcher client:load />
+    <LanguageSwitcher client:only="react" />
 
     <!-- Abstract Background Elements -->
     <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
