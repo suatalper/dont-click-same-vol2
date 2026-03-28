@@ -38,34 +38,30 @@ export default function ArenaApp() {
   const preRoundInterval = useRef(null);
 
   useEffect(() => {
-    socket.connect();
+    // Connect socket if not already connected
+    if (!socket.connected) {
+      console.log('[ARENA] Connecting socket...');
+      socket.connect();
+    }
+
     const searchParams = new URLSearchParams(window.location.search);
     const code = searchParams.get('code');
 
-    if (code) {
-      const nickname = sessionStorage.getItem('dcs_nickname') || `Player${Math.floor(Math.random() * 999)}`;
-      socket.emit('join_room', { code, nickname }, (res) => {
-        if (res.error) setError(res.error);
-        else setRoom(res.room);
-      });
-    } else {
-      setError(t('noRoomProvided'));
-    }
-
-    socket.on('room_state_update', (updatedRoom) => {
-      // Overwrite players array to get fresh scores if needed, 
-      // but avoid overwriting localized states abruptly if in middle of animation unless necessary
+    // Define all event handlers
+    const handleRoomStateUpdate = (updatedRoom) => {
+      console.log('[ARENA] Room state updated:', updatedRoom);
       setRoom(prev => ({ ...updatedRoom, players: updatedRoom.players }));
       setCurrentRoundNum(updatedRoom.currentRound);
       setTotalRoundsNum(updatedRoom.totalRounds);
-    });
+    };
 
-    socket.on('pre_round_started', ({ round, totalRounds, activeKeys, startTime, endTime }) => {
+    const handlePreRoundStarted = ({ round, totalRounds, activeKeys, startTime, endTime }) => {
+      console.log('[ARENA] Pre-round started:', round);
       setRoundState('pre_round');
       setCurrentRoundNum(round);
       setTotalRoundsNum(totalRounds);
       setActiveKeys(activeKeys);
-      setMaxTime(3000); // 3 seconds visual countdown
+      setMaxTime(3000);
 
       setRoom(prev => {
         if (!prev) return prev;
@@ -84,9 +80,10 @@ export default function ArenaApp() {
         }
       };
       preRoundInterval.current = requestAnimationFrame(animate);
-    });
+    };
 
-    socket.on('round_started', ({ duration, activeKeys, startTime, endTime }) => {
+    const handleRoundStarted = ({ duration, activeKeys, startTime, endTime }) => {
+      console.log('[ARENA] Round started');
       cancelAnimationFrame(preRoundInterval.current);
       setRoundState('active');
       setActiveKeys(activeKeys);
@@ -101,27 +98,33 @@ export default function ArenaApp() {
         }
       };
       timerInterval.current = requestAnimationFrame(animate);
-    });
+    };
 
-    socket.on('round_ended', ({ players, isGameOver }) => {
+    const handleRoundEnded = ({ players, isGameOver }) => {
+      console.log('[ARENA] Round ended');
       cancelAnimationFrame(timerInterval.current);
       setRoom(prev => ({ ...prev, players }));
       setRoundState('reveal');
-      // Next round happens via host
-    });
+    };
 
-    socket.on('game_over', ({ players }) => {
+    const handleGameOver = ({ players }) => {
+      console.log('[ARENA] Game over');
       cancelAnimationFrame(timerInterval.current);
       setRoom(prev => ({ ...prev, players }));
       setRoundState('ended');
-    });
+    };
 
-    socket.on('player_locked', ({ playerId }) => {
+    const handlePlayerLocked = ({ playerId }) => {
       setRoom(prev => ({
         ...prev,
         players: prev.players.map(p => p.id === playerId ? { ...p, lockedKey: true } : p)
       }));
-    });
+    };
+
+    const handleRoomError = (data) => {
+      console.error('[ARENA] Room error:', data);
+      setError(data.error || 'Room error occurred');
+    };
 
     const handleKeyDown = (e) => {
       if (roundState !== 'active') return;
@@ -131,15 +134,44 @@ export default function ArenaApp() {
       }
     };
 
+    // Attach all socket listeners
+    socket.on('room_state_update', handleRoomStateUpdate);
+    socket.on('pre_round_started', handlePreRoundStarted);
+    socket.on('round_started', handleRoundStarted);
+    socket.on('round_ended', handleRoundEnded);
+    socket.on('game_over', handleGameOver);
+    socket.on('player_locked', handlePlayerLocked);
+    socket.on('room_error', handleRoomError);
+
     window.addEventListener('keydown', handleKeyDown);
 
+    // Join room after listeners are set up
+    if (code) {
+      const nickname = sessionStorage.getItem('dcs_nickname') || `Player${Math.floor(Math.random() * 999)}`;
+      console.log('[ARENA] Joining room:', code);
+      socket.emit('join_room', { code, nickname }, (res) => {
+        if (res.error) {
+          console.error('[ARENA] Join room error:', res.error);
+          setError(res.error);
+        } else {
+          console.log('[ARENA] Joined room successfully');
+          setRoom(res.room);
+        }
+      });
+    } else {
+      setError(t('noRoomProvided'));
+    }
+
+    // Cleanup function - CRITICAL for preventing ghost connections
     return () => {
-      socket.off('room_state_update');
-      socket.off('pre_round_started');
-      socket.off('round_started');
-      socket.off('round_ended');
-      socket.off('game_over');
-      socket.off('player_locked');
+      console.log('[ARENA] Component unmounting - cleaning up');
+      socket.off('room_state_update', handleRoomStateUpdate);
+      socket.off('pre_round_started', handlePreRoundStarted);
+      socket.off('round_started', handleRoundStarted);
+      socket.off('round_ended', handleRoundEnded);
+      socket.off('game_over', handleGameOver);
+      socket.off('player_locked', handlePlayerLocked);
+      socket.off('room_error', handleRoomError);
       window.removeEventListener('keydown', handleKeyDown);
       cancelAnimationFrame(timerInterval.current);
       cancelAnimationFrame(preRoundInterval.current);

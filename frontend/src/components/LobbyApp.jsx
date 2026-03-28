@@ -17,7 +17,12 @@ export default function LobbyApp() {
   }, []);
 
   useEffect(() => {
-    socket.connect();
+    // Connect socket
+    if (!socket.connected) {
+      console.log('[LOBBY] Connecting socket...');
+      socket.connect();
+    }
+
     const searchParams = new URLSearchParams(window.location.search);
     const code = searchParams.get('code');
     const nickname = sessionStorage.getItem('dcs_nickname') || `Player${Math.floor(Math.random() * 999)}`;
@@ -28,28 +33,53 @@ export default function LobbyApp() {
 
     // Set up socket event listeners FIRST before any emissions
     const handleRoomStateUpdate = (updatedRoom) => {
-      console.log('Room state updated:', updatedRoom);
+      console.log('[LOBBY] Room state updated:', updatedRoom);
       setRoom(updatedRoom);
     };
 
     const handleGameStarted = (data) => {
-      console.log('Game started event received!', data);
+      console.log('[LOBBY] Game started event received!', data);
       const currentCode = new URLSearchParams(window.location.search).get('code');
-      console.log('Redirecting to arena with code:', currentCode);
+      console.log('[LOBBY] Redirecting to arena with code:', currentCode);
       // Use window.location.href for full page navigation to ensure proper state reset
       window.location.href = `/arena?code=${currentCode}`;
+    };
+
+    const handleRoomError = (data) => {
+      console.error('[LOBBY] Room error received:', data);
+      setError(data.error || 'An error occurred');
+      showToast(data.error || 'Room error occurred', 'error');
+    };
+
+    const handleConnectError = (error) => {
+      console.error('[LOBBY] Socket connection error:', error);
+      setError('Connection failed. Please check your internet and try again.');
+    };
+
+    const handleDisconnect = (reason) => {
+      console.warn('[LOBBY] Socket disconnected:', reason);
+      if (reason === 'io server disconnect') {
+        // Server disconnected the socket, try to reconnect
+        socket.connect();
+      }
     };
 
     // Attach listeners before emitting any events
     socket.on('room_state_update', handleRoomStateUpdate);
     socket.on('game_started', handleGameStarted);
+    socket.on('room_error', handleRoomError);
+    socket.on('connect_error', handleConnectError);
+    socket.on('disconnect', handleDisconnect);
 
     if (action === 'create' && !code) {
       // Create a new room
+      console.log('[LOBBY] Creating room...');
       socket.emit('create_room', { nickname }, (res) => {
         if (res.error) {
+          console.error('[LOBBY] Create room error:', res.error);
           setError(res.error);
         } else {
+          console.log('[LOBBY] Room created successfully:', res.room.id);
           setRoom(res.room);
           // Update URL with the room code
           window.history.replaceState(null, '', `?code=${res.room.id}`);
@@ -57,10 +87,13 @@ export default function LobbyApp() {
       });
     } else if (code) {
       // Join an existing room
+      console.log('[LOBBY] Joining room:', code);
       socket.emit('join_room', { code, nickname }, (res) => {
         if (res.error) {
+          console.error('[LOBBY] Join room error:', res.error);
           setError(res.error);
         } else {
+          console.log('[LOBBY] Joined room successfully:', code);
           setRoom(res.room);
         }
       });
@@ -68,11 +101,20 @@ export default function LobbyApp() {
       setError('No room code provided. Please go back and create or join a game.');
     }
 
+    // Cleanup function - CRITICAL for preventing ghost connections
     return () => {
+      console.log('[LOBBY] Component unmounting - cleaning up socket listeners');
       socket.off('room_state_update', handleRoomStateUpdate);
       socket.off('game_started', handleGameStarted);
+      socket.off('room_error', handleRoomError);
+      socket.off('connect_error', handleConnectError);
+      socket.off('disconnect', handleDisconnect);
+      
+      // Note: We don't disconnect the socket here because the user might be
+      // navigating to the arena. The socket will naturally disconnect when
+      // the user closes the tab/browser, triggering the backend's handleDisconnect
     };
-  }, []);
+  }, [showToast]);
 
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
