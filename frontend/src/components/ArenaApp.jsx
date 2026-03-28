@@ -38,11 +38,9 @@ export default function ArenaApp() {
   const preRoundInterval = useRef(null);
 
   useEffect(() => {
-    // Use the singleton connection manager
-    connectSocket();
-
-    const searchParams = new URLSearchParams(window.location.search);
-    const code = searchParams.get('code');
+    // Socket is already connected and player is already in the room
+    // We just need to set up event listeners for game events
+    console.log('[ARENA] Arena component mounted - setting up game event listeners');
 
     // Define all event handlers
     const handleRoomStateUpdate = (updatedRoom) => {
@@ -142,33 +140,10 @@ export default function ArenaApp() {
 
     window.addEventListener('keydown', handleKeyDown);
 
-    // Wait for connection before emitting
-    const emitWhenReady = () => {
-      if (!socket.connected) {
-        console.log('[ARENA] Waiting for socket connection...');
-        setTimeout(emitWhenReady, 100);
-        return;
-      }
-
-      // Join room after listeners are set up and socket is connected
-      if (code) {
-        const nickname = sessionStorage.getItem('dcs_nickname') || `Player${Math.floor(Math.random() * 999)}`;
-        console.log('[ARENA] Joining room:', code);
-        socket.emit('join_room', { code, nickname }, (res) => {
-          if (res.error) {
-            console.error('[ARENA] Join room error:', res.error);
-            setError(res.error);
-          } else {
-            console.log('[ARENA] Joined room successfully');
-            setRoom(res.room);
-          }
-        });
-      } else {
-        setError(t('noRoomProvided'));
-      }
-    };
-
-    emitWhenReady();
+    // CRITICAL: DO NOT emit join_room here!
+    // The player is already in the room from LobbyApp
+    // We just wait for pre_round_started event from the backend
+    console.log('[ARENA] Waiting for pre_round_started event...');
 
     // Cleanup function - Remove listeners but DO NOT disconnect socket
     return () => {
