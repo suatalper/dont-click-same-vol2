@@ -50,8 +50,8 @@ export default function ArenaApp() {
       setTotalRoundsNum(updatedRoom.totalRounds);
     };
 
-    const handlePreRoundStarted = ({ round, totalRounds, activeKeys, startTime, endTime }) => {
-      console.log('[ARENA] Pre-round started:', round);
+    const handlePreRoundStarted = ({ round, totalRounds, activeKeys, endTime }) => {
+      console.log('[ARENA] Pre-round started:', round, 'endTime:', endTime);
       setRoundState('pre_round');
       setCurrentRoundNum(round);
       setTotalRoundsNum(totalRounds);
@@ -66,7 +66,12 @@ export default function ArenaApp() {
         };
       });
 
-      cancelAnimationFrame(preRoundInterval.current);
+      // Cancel any existing animation
+      if (preRoundInterval.current) {
+        cancelAnimationFrame(preRoundInterval.current);
+      }
+      
+      // Start smooth requestAnimationFrame timer
       const animate = () => {
         const remaining = Math.max(0, endTime - Date.now());
         setTimeLeft(remaining);
@@ -77,14 +82,27 @@ export default function ArenaApp() {
       preRoundInterval.current = requestAnimationFrame(animate);
     };
 
-    const handleRoundStarted = ({ duration, activeKeys, startTime, endTime }) => {
-      console.log('[ARENA] Round started');
-      cancelAnimationFrame(preRoundInterval.current);
+    const handleRoundStarted = ({ activeKeys, endTime }) => {
+      console.log('[ARENA] Round started - endTime:', endTime);
+      
+      // Cancel pre-round animation
+      if (preRoundInterval.current) {
+        cancelAnimationFrame(preRoundInterval.current);
+      }
+      
       setRoundState('active');
       setActiveKeys(activeKeys);
+      
+      // Calculate duration from endTime for maxTime display
+      const duration = endTime - Date.now();
       setMaxTime(duration);
 
-      cancelAnimationFrame(timerInterval.current);
+      // Cancel any existing animation
+      if (timerInterval.current) {
+        cancelAnimationFrame(timerInterval.current);
+      }
+      
+      // Start smooth requestAnimationFrame timer synced to server master clock
       const animate = () => {
         const remaining = Math.max(0, endTime - Date.now());
         setTimeLeft(remaining);
@@ -97,14 +115,24 @@ export default function ArenaApp() {
 
     const handleRoundEnded = ({ players, isGameOver }) => {
       console.log('[ARENA] Round ended');
-      cancelAnimationFrame(timerInterval.current);
+      if (timerInterval.current) {
+        cancelAnimationFrame(timerInterval.current);
+      }
+      if (preRoundInterval.current) {
+        cancelAnimationFrame(preRoundInterval.current);
+      }
       setRoom(prev => ({ ...prev, players }));
       setRoundState('reveal');
     };
 
     const handleGameOver = ({ players }) => {
-      console.log('[ARENA] Game over');
-      cancelAnimationFrame(timerInterval.current);
+      console.log('[ARENA] Game over - transitioning to leaderboard');
+      if (timerInterval.current) {
+        cancelAnimationFrame(timerInterval.current);
+      }
+      if (preRoundInterval.current) {
+        cancelAnimationFrame(preRoundInterval.current);
+      }
       setRoom(prev => ({ ...prev, players }));
       setRoundState('ended');
     };
@@ -354,14 +382,14 @@ export default function ArenaApp() {
     <div className={`flex flex-col h-[90vh] md:h-full items-center justify-between w-full py-2 md:py-8 max-w-[100vw] overflow-x-hidden ${isShakingContainer ? 'animate-shake-infinite' : ''} transition-colors duration-500`}>
       
       {/* Top Header / Timer */}
-      <div className="w-full flex justify-between items-center px-6 md:px-12 mb-4 md:mb-0 relative">
+      <div className="w-full flex justify-between items-center px-6 md:px-12 mb-4 md:mb-0 relative mt-8 md:mt-0">
         <div className="flex flex-col">
            <span className="text-neoSecondary font-display font-bold text-sm md:text-xl">ROUND {currentRoundNum}/{totalRoundsNum}</span>
            <span className="text-white/50 text-xs uppercase tracking-widest">{t('totalRounds')} {totalRoundsNum}</span>
         </div>
 
         <div className="absolute left-1/2 transform -translate-x-1/2 top-0 text-center flex flex-col items-center">
-          <h2 className="text-neoTertiary font-display text-lg md:text-3xl tracking-widest uppercase mb-2 drop-shadow-[0_0_10px_rgba(255,254,172,0.8)]">
+          <h2 className="text-neoTertiary font-display text-base md:text-3xl tracking-widest uppercase mb-2 drop-shadow-[0_0_10px_rgba(255,254,172,0.8)]">
             {roundState === 'waiting' && t('waitingForHost')}
             {roundState === 'pre_round' && 'GET READY!'}
             {roundState === 'active' && t('survive')}
@@ -479,7 +507,7 @@ export default function ArenaApp() {
               )}
               {p.eliminated && roundState === 'reveal' && (
                 <div className="absolute inset-0 flex items-center justify-center bg-neoError/30 pointer-events-none rounded-4xl">
-                   <div className="text-4xl drop-shadow-md">💥</div>
+                   <div className="text-2xl md:text-3xl drop-shadow-md">💥</div>
                 </div>
               )}
               {roundState === 'reveal' && p.lockedKey && typeof p.lockedKey === 'string' && !p.eliminated && (
@@ -492,12 +520,12 @@ export default function ArenaApp() {
         })}
       </div>
 
-      {/* Host Controls */}
+      {/* Host Controls - Hidden since auto-advance is now enabled */}
       <div className="mt-8 h-16 flex items-center justify-center">
-         {roundState === 'reveal' && isHost && (
-          <button onClick={() => socket.emit('start_next_round')} className="neo-button-primary px-8! py-4! shadow-[0_0_40px_rgba(255,124,245,0.6)] animate-pulse hover:animate-none">
-            {t('startNextRound')} 🚀
-          </button>
+         {roundState === 'reveal' && (
+          <div className="text-neoTertiary font-display text-sm md:text-lg animate-pulse">
+            {t('nextRoundStarting') || 'Next round starting soon...'}
+          </div>
         )}
       </div>
 

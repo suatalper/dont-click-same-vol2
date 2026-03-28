@@ -387,36 +387,41 @@ function startPreRound(io, code, room) {
   room.activeKeys = activeKeys;
   room.currentDuration = Math.floor(Math.random() * 5000) + 5000;
 
-  room.players.forEach(p => { 
-    p.lockedKey = null; 
+  room.players.forEach(p => {
+    p.lockedKey = null;
     p.timeSpent = 0;
     p.eliminated = false;
     p.pointsDelta = 0;
   });
 
-  io.to(code).emit('pre_round_started', { 
-    round: room.currentRound, 
+  const PRE_ROUND_DURATION = 3000;
+  const preRoundEndTime = Date.now() + PRE_ROUND_DURATION;
+
+  console.log(`[PRE_ROUND] Starting pre-round ${room.currentRound} in room ${code} - endTime: ${preRoundEndTime}`);
+
+  io.to(code).emit('pre_round_started', {
+    round: room.currentRound,
     totalRounds: room.totalRounds,
     activeKeys: room.activeKeys,
-    startTime: Date.now(),
-    endTime: Date.now() + 3000
+    endTime: preRoundEndTime
   });
 
   setTimeout(() => {
     // Make sure room still exists
     if(rooms[code]) startActiveRound(io, code, rooms[code]);
-  }, 3000);
+  }, PRE_ROUND_DURATION);
 }
 
 function startActiveRound(io, code, room) {
   room.state = 'playing';
   room.roundStartTime = Date.now();
+  const roundEndTime = room.roundStartTime + room.currentDuration;
   
-  io.to(code).emit('round_started', { 
-    duration: room.currentDuration, 
+  console.log(`[ACTIVE_ROUND] Starting active round in room ${code} - endTime: ${roundEndTime}, duration: ${room.currentDuration}ms`);
+  
+  io.to(code).emit('round_started', {
     activeKeys: room.activeKeys,
-    startTime: room.roundStartTime,
-    endTime: room.roundStartTime + room.currentDuration
+    endTime: roundEndTime
   });
 
   setTimeout(() => {
@@ -465,12 +470,32 @@ function endRound(io, code, room) {
 
    const isGameOver = room.currentRound >= room.totalRounds;
 
+   console.log(`[END_ROUND] Round ${room.currentRound} ended in room ${code}. isGameOver: ${isGameOver}`);
+
    if (isGameOver) {
       room.state = 'ended';
       room.isStarted = false;
+      console.log(`[GAME_OVER] Game finished in room ${code}. Broadcasting game_over event.`);
       io.to(code).emit('game_over', { players: sanitizeRoom(room).players });
+      
+      // Clean up room after 30 seconds
+      setTimeout(() => {
+        if (rooms[code]) {
+          console.log(`[CLEANUP] Deleting room ${code} after game over`);
+          delete rooms[code];
+        }
+      }, 30000);
    } else {
       io.to(code).emit('round_ended', { players: sanitizeRoom(room).players, isGameOver });
+      
+      // Automatically start next round after 5 seconds
+      console.log(`[AUTO_NEXT] Scheduling next round in 5 seconds for room ${code}`);
+      setTimeout(() => {
+        if (rooms[code] && room.state === 'reveal') {
+          console.log(`[AUTO_NEXT] Auto-starting round ${room.currentRound + 1} in room ${code}`);
+          startPreRound(io, code, room);
+        }
+      }, 5000);
    }
 }
 
