@@ -1,4 +1,4 @@
-# Astro Starter Kit: Minimal
+# Don't Click Same — Frontend
 
 ```sh
 npm create astro@latest -- --template minimal
