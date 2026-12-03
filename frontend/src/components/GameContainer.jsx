@@ -11,18 +11,11 @@ import ArenaApp from './ArenaApp.jsx';
  */
 export default function GameContainer() {
   const [currentScreen, setCurrentScreen] = useState('lobby');
-  const [roomCode, setRoomCode] = useState(null);
+  const [initialRoom, setInitialRoom] = useState(null);
 
   useEffect(() => {
     // Connect socket once for the entire game session
     connectSocket();
-
-    // Get room code from URL
-    const searchParams = new URLSearchParams(window.location.search);
-    const code = searchParams.get('code');
-    if (code) {
-      setRoomCode(code);
-    }
 
     // Listen for game_started event to switch to arena
     const handleGameStarted = (data) => {
@@ -30,6 +23,7 @@ export default function GameContainer() {
       console.log('[GAME_CONTAINER] Switching to Arena screen (NO PAGE NAVIGATION)');
       
       // CRITICAL: Just change state - NO window.location.href!
+      setInitialRoom(data.room);
       setCurrentScreen('arena');
     };
 
@@ -48,7 +42,7 @@ export default function GameContainer() {
   return (
     <div className="game-container">
       {currentScreen === 'lobby' && <LobbyApp />}
-      {currentScreen === 'arena' && <ArenaApp />}
+      {currentScreen === 'arena' && <ArenaApp initialRoom={initialRoom} />}
     </div>
   );
 }

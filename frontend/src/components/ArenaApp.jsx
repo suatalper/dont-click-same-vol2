@@ -19,7 +19,7 @@ function useWindowSize() {
   return windowSize;
 }
 
-export default function ArenaApp() {
+export default function ArenaApp({ initialRoom = null }) {
   const { t } = useTranslation();
   const { width } = useWindowSize();
   const isMobile = width < 768;
@@ -27,15 +27,15 @@ export default function ArenaApp() {
   // CRITICAL FIX: Prevent hydration mismatch by tracking client-side mount
   const [isMounted, setIsMounted] = useState(false);
 
-  const [room, setRoom] = useState(null);
+  const [room, setRoom] = useState(initialRoom);
   const [roundState, setRoundState] = useState('waiting'); // waiting, pre_round, active, reveal, ended
   const [activeKeys, setActiveKeys] = useState([]);
   const [timeLeft, setTimeLeft] = useState(0);
   const [maxTime, setMaxTime] = useState(100);
   const [error, setError] = useState('');
   
-  const [currentRoundNum, setCurrentRoundNum] = useState(0);
-  const [totalRoundsNum, setTotalRoundsNum] = useState(7);
+  const [currentRoundNum, setCurrentRoundNum] = useState(initialRoom?.currentRound ?? 0);
+  const [totalRoundsNum, setTotalRoundsNum] = useState(initialRoom?.totalRounds ?? 7);
 
   const timerInterval = useRef(null);
   const preRoundInterval = useRef(null);
@@ -156,10 +156,10 @@ export default function ArenaApp() {
     };
 
     const handlePlayerLocked = ({ playerId }) => {
-      setRoom(prev => ({
+      setRoom(prev => prev ? ({
         ...prev,
         players: prev.players.map(p => p.id === playerId ? { ...p, lockedKey: true } : p)
-      }));
+      }) : prev);
     };
 
     const handleRoomError = (data) => {

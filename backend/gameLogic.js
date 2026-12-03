@@ -143,6 +143,11 @@ function handleConnection(io, socket) {
         return;
       }
 
+      // Ignore duplicate starts before resetting scores or scheduling any timers.
+      if (room.isStarted || !['lobby', 'ended'].includes(room.state)) {
+        return;
+      }
+
       const nonHostPlayers = room.players.filter(p => p.id !== room.host);
       const allReady = nonHostPlayers.every(p => p.isReady) && nonHostPlayers.length >= 1;
       if (!allReady) {
@@ -164,7 +169,7 @@ function handleConnection(io, socket) {
       
       // Broadcast game_started event to ALL players in the room
       console.log(`[START_GAME] Game starting in room ${roomCode} - Broadcasting to ${room.players.length} players`);
-      io.to(roomCode).emit('game_started', { roomCode: roomCode });
+      io.to(roomCode).emit('game_started', { roomCode, room: sanitizeRoom(room) });
       
       // CRITICAL FIX: 1500ms delay to prevent race condition (clients need time to unmount Lobby and mount Arena)
       setTimeout(() => {
