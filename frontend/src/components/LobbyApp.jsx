@@ -2,9 +2,9 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { socket, connectSocket } from '../lib/socket.js';
 import { useTranslation } from '../hooks/useTranslation';
 
-export default function LobbyApp() {
+export default function LobbyApp({ initialRoom = null }) {
   const { t } = useTranslation();
-  const [room, setRoom] = useState(null);
+  const [room, setRoom] = useState(initialRoom);
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -17,6 +17,8 @@ export default function LobbyApp() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    let connectionTimer;
     // Use the singleton connection manager
     connectSocket();
 
@@ -53,16 +55,19 @@ export default function LobbyApp() {
 
     // Wait for connection before emitting
     const emitWhenReady = () => {
+      if (!active) return;
       if (!socket.connected) {
         console.log('[LOBBY] Waiting for socket connection...');
-        setTimeout(emitWhenReady, 100);
+        connectionTimer = setTimeout(emitWhenReady, 100);
         return;
       }
 
+      const connectionId = socket.id;
       if (action === 'create' && !code) {
         // Create a new room
         console.log('[LOBBY] Creating room...');
         socket.emit('create_room', { nickname }, (res) => {
+          if (!active || !socket.connected || socket.id !== connectionId) return;
           if (res.error) {
             console.error('[LOBBY] Create room error:', res.error);
             setError(res.error);
@@ -77,6 +82,7 @@ export default function LobbyApp() {
         // Join an existing room
         console.log('[LOBBY] Joining room:', code);
         socket.emit('join_room', { code, nickname }, (res) => {
+          if (!active || !socket.connected || socket.id !== connectionId) return;
           if (res.error) {
             console.error('[LOBBY] Join room error:', res.error);
             setError(res.error);
@@ -90,10 +96,17 @@ export default function LobbyApp() {
       }
     };
 
-    emitWhenReady();
+    // Returning from an interrupted game keeps the existing socket membership.
+    if (initialRoom) {
+      setRoom(initialRoom);
+    } else {
+      emitWhenReady();
+    }
 
     // Cleanup function - Remove listeners but DO NOT disconnect socket
     return () => {
+      active = false;
+      clearTimeout(connectionTimer);
       console.log('[LOBBY] Component unmounting - removing listeners only (socket stays connected)');
       socket.off('room_state_update', handleRoomStateUpdate);
       socket.off('game_started', handleGameStarted);
@@ -103,7 +116,7 @@ export default function LobbyApp() {
       // The socket must persist during Lobby → Arena transition
       // It will only disconnect when the browser tab/window closes
     };
-  }, [showToast]);
+  }, [showToast, initialRoom]);
 
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -124,11 +137,13 @@ export default function LobbyApp() {
   };
 
   const toggleReady = () => {
+    if (!socket.connected) return;
     const me = room?.players.find(p => p.id === socket.id);
     socket.emit('toggle_ready', !me?.isReady);
   };
 
   const startGame = () => {
+    if (!socket.connected) return;
     const nonHostPlayers = room?.players.filter(p => p.id !== room.host) || [];
     const allReady = nonHostPlayers.every(p => p.isReady) && nonHostPlayers.length >= 1;
     if (!allReady) {

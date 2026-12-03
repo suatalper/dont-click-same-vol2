@@ -3,6 +3,25 @@ const rooms = {};
 // Track socket to room mapping for efficient disconnect handling
 const socketToRoom = new Map();
 
+function cancelRoomTimers(room) {
+  room.timerVersion += 1;
+  for (const timer of room.roomTimers) clearTimeout(timer);
+  room.roomTimers.clear();
+}
+
+function scheduleRoundTimer(code, room, state, delay, callback) {
+  const version = room.timerVersion;
+  const round = room.currentRound;
+  const timer = setTimeout(() => {
+    room.roomTimers.delete(timer);
+    if (rooms[code] !== room || room.timerVersion !== version ||
+        room.currentRound !== round || room.state !== state ||
+        !room.isStarted || room.players.length < 2) return;
+    callback();
+  }, delay);
+  room.roomTimers.add(timer);
+}
+
 function generateRoomCode() {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   let code = '';
@@ -29,6 +48,7 @@ function cleanupRoom(io, code) {
 
   if (room.players.length === 0) {
     console.log(`[CLEANUP] Deleting empty room: ${code}`);
+    cancelRoomTimers(room);
     delete rooms[code];
   } else {
     console.log(`[CLEANUP] Room ${code} still has ${room.players.length} player(s)`);
@@ -55,6 +75,8 @@ function handleConnection(io, socket) {
         roundStartTime: 0,
         currentDuration: 0,
         activeKeys: [],
+        roomTimers: new Set(),
+        timerVersion: 0,
         createdAt: Date.now()
       };
       
@@ -148,6 +170,16 @@ function handleConnection(io, socket) {
         return;
       }
 
+      // Match the lobby's numeric choices before changing scores or timers.
+      const totalRounds = options?.totalRounds;
+      if (![7, 9, 11].includes(totalRounds)) {
+        socket.emit('room_error', {
+          code: 'INVALID_TOTAL_ROUNDS',
+          error: 'Tur sayısı 7, 9 veya 11 olmalıdır. / Total rounds must be 7, 9 or 11.'
+        });
+        return;
+      }
+
       const nonHostPlayers = room.players.filter(p => p.id !== room.host);
       const allReady = nonHostPlayers.every(p => p.isReady) && nonHostPlayers.length >= 1;
       if (!allReady) {
@@ -156,13 +188,14 @@ function handleConnection(io, socket) {
       }
       
       // Reset player scores for a newly started game
+      cancelRoomTimers(room);
       room.players.forEach(p => {
         p.score = 0;
         p.streak = 0;
         p.pointsDelta = 0;
       });
 
-      room.totalRounds = options?.totalRounds || 7;
+      room.totalRounds = totalRounds;
       room.currentRound = 0;
       room.isStarted = true;
       room.state = 'starting';
@@ -172,12 +205,9 @@ function handleConnection(io, socket) {
       io.to(roomCode).emit('game_started', { roomCode, room: sanitizeRoom(room) });
       
       // CRITICAL FIX: 1500ms delay to prevent race condition (clients need time to unmount Lobby and mount Arena)
-      setTimeout(() => {
-        if (rooms[roomCode]) {
-          console.log(`[START_GAME] Delay complete - now starting pre-round for room ${roomCode}`);
-          startPreRound(io, roomCode, room);
-        }
-      }, 1500);
+      scheduleRoundTimer(roomCode, room, 'starting', 1500, () => {
+        startPreRound(io, roomCode, room);
+      });
     } catch (error) {
       console.error(`[ERROR] start_game failed for socket ${socket.id}:`, error);
     }
@@ -239,22 +269,29 @@ function joinRoom(io, socket, code, nickname, callback) {
       return;
     }
 
-    // Check room capacity
-    if (room.players.length >= 10) {
+    const existingPlayer = room.players.find(p => p.id === socket.id);
+
+    // Repeated joins must not count an existing member as a new player.
+    if (!existingPlayer && room.players.length >= 10) {
       console.log(`[JOIN_ROOM] Room ${code} is full (${room.players.length}/10)`);
       if (callback) callback({ error: 'Oda dolu! / Room is full! (Max 10)' });
       return;
     }
 
     // Check if game already started (except for host reconnection)
-    if (room.isStarted && socket.id !== room.host) {
+    if (!existingPlayer && room.isStarted && socket.id !== room.host) {
       console.log(`[JOIN_ROOM] Game already started in room ${code}, rejecting socket ${socket.id}`);
       if (callback) callback({ error: 'Oyun başlamış! / Game already in progress!' });
       return;
     }
 
-    // Check if player already exists (reconnection scenario)
-    const existingPlayer = room.players.find(p => p.id === socket.id);
+    // Only leave the current room after the destination has accepted the player.
+    const previousRoomCode = socketToRoom.get(socket.id);
+    if (previousRoomCode && previousRoomCode !== code) {
+      leaveRoom(io, socket);
+    }
+
+    // Keep repeated joins to the same room idempotent.
     if (existingPlayer) {
       console.log(`[JOIN_ROOM] Socket ${socket.id} reconnecting to room ${code}`);
       existingPlayer.nickname = nickname;
@@ -313,67 +350,59 @@ function sanitizeRoom(room) {
   };
 }
 
+// Share departure rules between room switches and disconnects.
+function leaveRoom(io, socket) {
+  const roomCode = socketToRoom.get(socket.id);
+  if (!roomCode) return;
+
+  // Stop old-room events before broadcasting the updated player list.
+  socket.leave(roomCode);
+  socketToRoom.delete(socket.id);
+
+  const room = getRoom(roomCode);
+  if (!room) return;
+
+  const playerIndex = room.players.findIndex(p => p.id === socket.id);
+  if (playerIndex === -1) return;
+
+  const [leavingPlayer] = room.players.splice(playerIndex, 1);
+  console.log(`[LEAVE_ROOM] Removed ${leavingPlayer.nickname} (${socket.id}) from room ${roomCode}`);
+
+  if (room.players.length === 0) {
+    cancelRoomTimers(room);
+    delete rooms[roomCode];
+    return;
+  }
+
+  if (room.host === socket.id) {
+    room.host = room.players[0].id;
+  }
+
+  // Keep the existing game running if at least two players remain.
+  if (room.players.length <= 1) {
+    cancelRoomTimers(room);
+    room.isStarted = false;
+    room.state = 'lobby';
+    room.currentRound = 0;
+    room.roundStartTime = 0;
+    room.currentDuration = 0;
+    room.activeKeys = [];
+    room.players.forEach(p => {
+      p.isReady = false;
+      p.lockedKey = null;
+      p.timeSpent = 0;
+      p.eliminated = false;
+      p.pointsDelta = 0;
+    });
+  }
+
+  io.to(roomCode).emit('room_state_update', sanitizeRoom(room));
+}
+
 function handleDisconnect(io, socket) {
   try {
     console.log(`[DISCONNECT] Socket disconnecting: ${socket.id}`);
-    
-    // Use the socketToRoom map for efficient lookup
-    const roomCode = socketToRoom.get(socket.id);
-    
-    if (!roomCode) {
-      console.log(`[DISCONNECT] Socket ${socket.id} was not in any room`);
-      return;
-    }
-
-    const room = getRoom(roomCode);
-    if (!room) {
-      console.error(`[DISCONNECT] Room ${roomCode} not found for socket ${socket.id}`);
-      socketToRoom.delete(socket.id);
-      return;
-    }
-
-    // Find and remove the player
-    const playerIndex = room.players.findIndex(p => p.id === socket.id);
-    if (playerIndex === -1) {
-      console.error(`[DISCONNECT] Player ${socket.id} not found in room ${roomCode} players array`);
-      socketToRoom.delete(socket.id);
-      return;
-    }
-
-    const disconnectedPlayer = room.players[playerIndex];
-    console.log(`[DISCONNECT] Removing player ${disconnectedPlayer.nickname} (${socket.id}) from room ${roomCode}`);
-    
-    // Remove player from room
-    room.players.splice(playerIndex, 1);
-    socketToRoom.delete(socket.id);
-
-    // Handle empty room - DELETE IT
-    if (room.players.length === 0) {
-      console.log(`[DISCONNECT] Room ${roomCode} is now empty - DELETING ROOM`);
-      delete rooms[roomCode];
-      return;
-    }
-
-    // Room still has players - handle host transfer and state updates
-    console.log(`[DISCONNECT] Room ${roomCode} now has ${room.players.length} player(s) remaining`);
-
-    // Transfer host if the disconnected player was the host
-    if (room.host === socket.id) {
-      room.host = room.players[0].id;
-      console.log(`[DISCONNECT] Host transferred to ${room.players[0].nickname} (${room.host}) in room ${roomCode}`);
-    }
-
-    // Reset game if only 1 player remains
-    if (room.players.length <= 1) {
-      room.isStarted = false;
-      room.state = 'lobby';
-      console.log(`[DISCONNECT] Only 1 player left in room ${roomCode} - resetting game state`);
-    }
-
-    // Broadcast updated room state to remaining players (removes ghost immediately)
-    io.to(roomCode).emit('room_state_update', sanitizeRoom(room));
-    console.log(`[DISCONNECT] Broadcasted updated player list to room ${roomCode}`);
-
+    leaveRoom(io, socket);
   } catch (error) {
     console.error(`[ERROR] handleDisconnect failed for socket ${socket.id}:`, error);
     // Clean up socketToRoom mapping even if there's an error
@@ -382,6 +411,7 @@ function handleDisconnect(io, socket) {
 }
 
 function startPreRound(io, code, room) {
+  cancelRoomTimers(room);
   room.currentRound += 1;
   room.state = 'pre_round';
   
@@ -413,10 +443,9 @@ function startPreRound(io, code, room) {
     endTime: preRoundEndTime
   });
 
-  setTimeout(() => {
-    // Make sure room still exists
-    if(rooms[code]) startActiveRound(io, code, rooms[code]);
-  }, PRE_ROUND_DURATION);
+  scheduleRoundTimer(code, room, 'pre_round', PRE_ROUND_DURATION, () => {
+    startActiveRound(io, code, room);
+  });
 }
 
 function startActiveRound(io, code, room) {
@@ -432,9 +461,9 @@ function startActiveRound(io, code, room) {
     endTime: roundEndTime
   });
 
-  setTimeout(() => {
-    if(rooms[code]) endRound(io, code, rooms[code]);
-  }, room.currentDuration);
+  scheduleRoundTimer(code, room, 'playing', room.currentDuration, () => {
+    endRound(io, code, room);
+  });
 }
 
 function endRound(io, code, room) {
@@ -486,24 +515,25 @@ function endRound(io, code, room) {
       console.log(`[GAME_OVER] Game finished in room ${code}. Broadcasting game_over event.`);
       io.to(code).emit('game_over', { players: sanitizeRoom(room).players });
       
-      // Clean up room after 30 seconds
-      setTimeout(() => {
-        if (rooms[code]) {
-          console.log(`[CLEANUP] Deleting room ${code} after game over`);
-          delete rooms[code];
-        }
+      // Track cleanup with the other room timers so restarts and resets cancel it.
+      const version = room.timerVersion;
+      const timer = setTimeout(() => {
+        room.roomTimers.delete(timer);
+        // A queued callback must still belong to this room and completed game.
+        if (rooms[code] !== room || room.timerVersion !== version ||
+            room.state !== 'ended' || room.isStarted) return;
+        console.log(`[CLEANUP] Deleting room ${code} after game over`);
+        delete rooms[code];
       }, 30000);
+      room.roomTimers.add(timer);
    } else {
       io.to(code).emit('round_ended', { players: sanitizeRoom(room).players, isGameOver });
       
       // Automatically start next round after 5 seconds
       console.log(`[AUTO_NEXT] Scheduling next round in 5 seconds for room ${code}`);
-      setTimeout(() => {
-        if (rooms[code] && room.state === 'reveal') {
-          console.log(`[AUTO_NEXT] Auto-starting round ${room.currentRound + 1} in room ${code}`);
-          startPreRound(io, code, room);
-        }
-      }, 5000);
+      scheduleRoundTimer(code, room, 'reveal', 5000, () => {
+        startPreRound(io, code, room);
+      });
    }
 }
 

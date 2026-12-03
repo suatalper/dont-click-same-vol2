@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import ArenaApp from '../components/ArenaApp.jsx';
+import GameContainer from '../components/GameContainer.jsx';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 ---
 
@@ -20,7 +20,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
     </div>
 
     <main class="relative z-10 w-full max-w-7xl flex-1 flex flex-col">
-      <ArenaApp client:only="react" />
+      <GameContainer client:only="react" />
     </main>
 
   </body>

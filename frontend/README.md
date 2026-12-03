@@ -38,6 +38,20 @@ All commands are run from the root of the project, from a terminal:
 | `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
 
+## Bağlantı kopması testleri
+
+Frontend dizininde bağımlılıkları ve test tarayıcısını kurup senaryoları çalıştırın:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:reconnect
+```
+
+Testler gerçek Chromium ile backend'i `localhost:3001`, Astro'yu `localhost:4321` üzerinde başlatır ve sonunda kapatır. Bu portlar boş olmalıdır. Backend bağımlılıkları da `npm ci --prefix ../backend` ile kurulmuş olmalıdır.
+
+Bağlantı kesilince eski oda ekranı kapatılır. Bağlantı döndüğünde kullanıcı aynı odaya yeniden katılmayı deneyebilir; bu işlem yeni oyuncu kaydı oluşturur, eski puanı veya devam eden oyunu geri yüklemez. Devam eden oyun ve silinmiş oda için sunucunun hata mesajı gösterilir.
+
 ## 👀 Want to learn more?
 
 Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).

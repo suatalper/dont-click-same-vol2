@@ -168,7 +168,7 @@ export default function ArenaApp({ initialRoom = null }) {
     };
 
     const handleKeyDown = (e) => {
-      if (roundState !== 'active') return;
+      if (!socket.connected || roundState !== 'active') return;
       const key = e.key.toUpperCase();
       if (activeKeys.includes(key)) {
         socket.emit('key_pressed', key);
@@ -465,7 +465,7 @@ export default function ArenaApp({ initialRoom = null }) {
                   <div 
                     key={k} 
                     onMouseEnter={playHoverSound}
-                    onClick={() => { if(roundState === 'active' && !me?.lockedKey) socket.emit('key_pressed', k); }}
+                    onClick={() => { if(socket.connected && roundState === 'active' && !me?.lockedKey) socket.emit('key_pressed', k); }}
                     className={`w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-xl md:rounded-2xl flex items-center justify-center text-xl sm:text-2xl md:text-3xl font-display transition-all duration-300 ${stateClasses} ${roundState === 'active' && !me?.lockedKey ? 'cursor-pointer hover:bg-white hover:text-black hover:scale-110 md:hover:scale-125 hover:shadow-[0_0_20px_rgba(255,255,255,0.8)] z-10' : ''}`}
                   >
                     {k}
