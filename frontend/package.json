@@ -10,6 +10,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "test:reconnect": "playwright test",
+    "test:room-entry": "node --test tests/room-entry.test.js",
     "astro": "astro"
   },
   "dependencies": {

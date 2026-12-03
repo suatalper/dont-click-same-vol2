@@ -2,7 +2,7 @@
 
 Tarih: 3 Aralık 2026. İncelenen başlangıç commit'i: `b530d0b`.
 
-Kapsam: backend oda/tur yaşam döngüsü, frontend ekran geçişleri, bağlantı yönetimi ve depo kurulumu. İlk incelemeden sonra hata 1–7 düzeltildi. Hata 7 için yerel frontend ve backend üzerinde gerçek Chromium/Socket.IO ile 7 çok oyunculu/yeniden bağlantı senaryosu geçti; canlı servis test edilmedi.
+Kapsam: backend oda/tur yaşam döngüsü, frontend ekran geçişleri, bağlantı yönetimi ve depo kurulumu. İlk incelemedeki hata 1–9 düzeltildi. Hata 7–8 için yerel frontend/backend üzerinde 11 Chromium senaryosu ve oda girişi yaşam döngüsü için sahte zamanlayıcılarla 14 kontrol geçti; canlı servis test edilmedi. Önceki hata 3–7 düzeltmeleri `0047604` (`Fix room lifecycle and reconnect recovery`) ile yerel commit'e alındı; hata 8–9 değişiklikleri çalışma alanında hazırdır. Hata 9 kapsamında bağımlılık dosyalarının Git indeksinden kaldırılması stage edilmiştir.
 
 ## Bulgular
 
@@ -70,25 +70,27 @@ Kapsam: backend oda/tur yaşam döngüsü, frontend ekran geçişleri, bağlant�
 
 3 Aralık 2026 güncellemesi: Backend ayrılan socket'in oyuncu kaydını sildiği için eski puan/oyunu sürdürmek yerine açık yeniden katılım akışı eklendi. GameContainer `disconnect` olayında oda kodunu saklar, eski oda verisini temizler ve lobi/arena bileşenini kaldırarak İngilizce/Türkçe bağlantı kesintisi ekranına geçer. `connect` yalnızca bağlantı durumunu günceller; eski oda olayları ekranı yeniden açamaz. Bağlantı gelince kullanıcı aynı odaya açıkça yeniden katılabilir veya ana menüye dönebilir; otomatik yeniden bağlantı çalışmazsa elle deneme düğmesi vardır. Yeniden katılım normal sunucu doğrulamasından geçer; devam eden oyun veya silinen oda için mevcut hata ekranı gösterilir. Yeni üyelik yeni oyuncu kaydıdır; eski puanlar geri yüklenmez. Bağlı değilken hazır/başlat/klavye/tıklama olayları gönderilmez. LobbyApp bekleme zamanlayıcısını unmount sırasında iptal eder ve eski bağlantıya ait geç yanıtları yok sayar. `/arena` rotası da aynı GameContainer üzerinden açılır. Playwright gerçek Chromium, yerel Astro ve backend ile 7 senaryoyu doğruladı: lobiden yeniden katılıp oynama, aktif arenadan lobiye dönüp yeni oyun, host devri sonrası misafir olarak dönüş, devam eden oyunda katılım reddi, silinen oda hatası, Türkçe mobil elle yeniden bağlantı ve doğrudan arena rotası. Kesinti, tarayıcıyı çevrimdışı yapıp gerçek Socket.IO taşımasını kapatarak oluşturuldu; harici servis veya fiziksel ağ kesintisi test edilmedi. Sayfa hatası oluşmadı; masaüstü ve mobil ekran görüntüleri incelendi. Aşağıdaki açıklama düzeltmeden önceki davranıştır.
 
-- Konum: `frontend/src/components/GameContainer.jsx:47`, `:74`; `frontend/src/components/LobbyApp.jsx:59`, `:70`, `:109`; `frontend/src/components/ArenaApp.jsx:171`, `:468`.
+- Konum: `frontend/src/components/GameContainer.jsx:53`, `:80`; `frontend/src/components/LobbyApp.jsx:63`, `:87`; `frontend/src/components/ArenaApp.jsx:171`, `:468`.
 - Tetikleyici: Lobi veya arena açıkken bağlantı kopup geri gelir.
 - Etki: Socket.IO yeniden bağlanır ancak oyuncu oda üyeliği sunucuda silinmiştir; istemci connect olayında odaya yeniden katılmayı istemez. Arena zaten yeniden katılım yapmaz. Ekran eski oda bilgisiyle takılabilir.
 - Kanıt: Kaynak kod incelemesi; gerçek ağ kesintisi testi yapılmadı.
 - Öneri: Yeniden katılım/oturum geri yükleme protokolü ekle; devam edilemiyorsa kullanıcıyı açık hata mesajıyla lobiye yönlendir.
 
-### 8. Orta — Bağlantı başarısızlığında lobi sonsuza dek yüklenebilir
+### 8. Düzeltildi — Bağlantı başarısızlığında lobi sonsuza dek yüklenebilir
 
-Hata 7 kapsamında unmount sırasında bekleme zamanlayıcısını iptal etme eklendi. İlk bağlantının başarısız olması için üst süre sınırı ve yükleme ekranından yeniden deneme akışı hâlâ açıktır.
+3 Aralık 2026 güncellemesi: `emitWhenReady` ile her 100 ms'de bekleme kaldırıldı. `requestRoomEntry`, `connect`, `connect_error` ve `reconnect_failed` olaylarıyla tek bir oda girişini yönetir; bağlantı ve oda yanıtı dahil girişin toplam sınırı 15 saniyedir. Socket.IO bağlantı girişimi için ayrıca 10 saniyelik timeout ayarlandı. Hata veya zaman aşımında İngilizce/Türkçe açıklama, yeniden deneme düğmesi ve ana menü bağlantısı gösterilir. Başarı, hata, kesinti ve unmount durumunda zamanlayıcı ve girişe ait dinleyiciler temizlenir. Yeniden deneme yeni bir giriş başlatır; iptal edilen girişin geç yanıtı veya yalnızca taşıma bağlantısının geri gelmesi odayı açamaz. GameContainer oda verisini önce başarılı giriş yanıtıyla kabul eder ve tanımadığı odalardan gelen güncellemeleri yok sayar. Böylece geç yayınlar başarısız giriş ekranını atlayamaz. Tekrarlı `connect` olayları aynı girişte birden fazla oda isteği oluşturmaz. 14 sahte zamanlayıcılı kontrol; 15 saniyelik sınırı, cevapsız oda isteğini, geç/eski bağlantı yanıtlarını, hata/temizlik durumlarını ve yeni denemeyi doğruladı. Dört yeni Chromium senaryosu; erişilemeyen bağlantıdan sonra tek oda oluşturan yeniden denemeyi, taşıma geri geldiğinde otomatik oda girişi yapılmamasını, yanıtsız bağlantıda yüklemeden çıkışı ve Türkçe mobil ekranda oda/takma ad korunarak yeniden katılmayı doğruladı. Bu senaryolarda ağ isteği engelleme/yanıtsız bırakma ve tarayıcı saatini ilerletme kullanıldı. Önceki 7 yeniden bağlantı tarayıcı testi de geçti. Aşağıdaki açıklama düzeltmeden önceki davranıştır.
 
-- Konum: `frontend/src/components/LobbyApp.jsx:63–69`, `:112`; `frontend/src/lib/socket.js:10`.
+- Konum: `frontend/src/lib/roomEntry.js:1`, `:5`; `frontend/src/components/LobbyApp.jsx:63`, `:99`, `:148`; `frontend/src/components/GameContainer.jsx:22`; `frontend/src/lib/socket.js:9`.
 - Tetikleyici: Backend erişilemez veya yeniden bağlanma denemeleri tükenir.
 - Etki: `emitWhenReady` her 100 ms'de yeni timer kurar; ilk bağlantı için üst sınır ve kullanıcıya hata yoktur. Kullanıcı yalnızca bağlantı ekranını görür. Bileşen kaldırılırsa timer artık iptal edilir.
 - Kanıt: Kaynak kod incelemesi.
 - Öneri: connect/connect_error olaylarıyla yönet; ilk bağlantı için zaman aşımı ve yeniden dene kontrolü ekle.
 
-### 9. Düşük — Backend bağımlılıkları Git'te, otomatik test komutu işlevsiz
+### 9. Düzeltildi — Backend bağımlılıkları Git'te, otomatik test komutu işlevsiz
 
-- Konum: `backend/node_modules/` (953 takip edilen dosya); `backend/package.json:7`; kökte `.gitignore` yok.
+3 Aralık 2026 güncellemesi: Köke `.gitignore` eklendi; bağımlılıklar, üretilen çıktılar, yerel ortam dosyaları ve paket yöneticisi logları dışlanır. Ortam dosyası örnekleri hariç tutulmaz; kaynaklar ve lockfile'lar takipte kalır. `git rm -r --cached` ile `backend/node_modules` altındaki 953 dosya yalnızca Git indeksinden çıkarıldı. Aynı 953 dosyanın işlem öncesi/sonrası SHA-256 değerleri karşılaştırıldı; tamamı diskte aynı içerikle kaldı. Güncel indeksin takip ettiği bağımlılık dosyası sayısı sıfırdır; bu kaldırmalar henüz commit edilmemiştir. `npm test --prefix backend`, artık `node ../scripts/audit-repro.cjs` ile 120 oyun davranışı kontrolünü çalıştırır ve assertion hatasında sıfırdan farklı çıkış kodu verir. Köke lockfile kurulumunu, çalıştırmayı ve test komutlarını açıklayan README eklendi. Mevcut checkout'ta 120 kontrol geçti. Bağımlılık içermeyen geçici kaynak kopyasında `npm ci` ile 87 paket kuruldu, 120 kontrol geçti ve gerçek backend `/health` isteğine `200 OK` döndürdü. Test komutunun hataları yakaladığını doğrulamak için yalnızca geçici kopyaya negatif tur sayısını kabul eden bilinen hata eklendi; `npm test` assertion hatasıyla çıkış kodu 1 verdi. Geçici kaynak geri yüklendi; asıl oyun kodu değiştirilmedi. Aşağıdaki açıklama düzeltmeden önceki davranıştır.
+
+- Konum: `.gitignore:1`; `backend/package.json:7`; `README.md:1`.
 - Etki: Depo gereksiz büyür, bağımlılık kurulumları platforma bağlı hale gelebilir. `npm test` gerçek test çalıştırmadan kasıtlı olarak hata döndürür.
 - Kanıt: `git ls-files backend/node_modules` sayımı ve `npm test --prefix backend` çıktısı.
 - Öneri: Kökte ignore kuralları ekle; bağımlılıkları diskten silmeden Git takibinden çıkar; lockfile ile kur ve gerçek oyun davranış testleri ekle.
@@ -101,13 +103,20 @@ Hata 7 kapsamında unmount sırasında bekleme zamanlayıcısını iptal etme ek
 | `node --check backend/gameLogic.js` | Geçti |
 | `node --check scripts/audit-repro.cjs` | Geçti |
 | `node scripts/audit-repro.cjs` | Hata 1–6 için toplam 120 kontrol geçti (hata 6 için 17 yeni senaryo) |
-| `npm run test:reconnect --prefix frontend -- --reporter=line` | Yerel gerçek Chromium/Socket.IO ile 7 senaryo geçti; sayfa hatası yok |
+| `npm run test:reconnect --prefix frontend -- --reporter=line` | Hata 7–8 için 11 Chromium senaryosu geçti (4 yeni ilk bağlantı senaryosu) |
+| `npm run test:room-entry --prefix frontend` | Sahte zamanlayıcılarla 14 oda girişi kontrolü geçti |
 | `git diff --check` | Geçti |
-| `npm test --prefix backend` | Başarısız; placeholder komut |
+| `npm test --prefix backend` | Geçti; mevcut checkout'ta 120 oyun kontrolü çalıştı |
+| Temiz geçici kaynak kopyasında `npm ci --prefix backend --no-audit --no-fund` ve `npm test --prefix backend` | 87 paket kuruldu; 120 kontrol geçti |
+| Temiz kurulumdan backend `/health` isteği | `200 OK`; test sunucusu kapatıldı |
+| Geçici kopyada bilinen hatayla negatif test | `npm test` assertion hatasını yakaladı; çıkış kodu 1 |
+| Git bağımlılık takibi ve disk bütünlüğü | 0 takip edilen dosya; 953 dosyanın tamamı diskte aynı SHA-256 değerinde |
 | `npm run build --prefix frontend` | Geçti; 3 statik sayfa üretildi |
 | `npm ci --prefix frontend --no-audit --no-fund` | Geçti; başlangıçtaki eksik frontend bağımlılıkları kuruldu |
 
-`scripts/audit-repro.cjs` VM içinde sahte socket ve zamanlayıcılarla çalışır. Sahte socket'ler oda üyeliğini, kendilerine iletilen yayınları ve doğrudan hata olaylarını da takip eder. `PASS` hata 1–6 düzeltmelerinin kontrollerini gösterir; betikte kalan bir `REPRODUCED` senaryosu yoktur. Hata 7, `frontend/tests/reconnect.spec.js` ile ayrı olarak gerçek tarayıcıda doğrulanır. Hata 8–9 açıktır. Frontend build ve hata 7 için yerel tarayıcı/görsel kontroller tamamlandı; bağımsız tip kontrolü veya canlı servis testi yapılmadı.
+`scripts/audit-repro.cjs` VM içinde sahte socket ve zamanlayıcılarla çalışır. Sahte socket'ler oda üyeliğini, kendilerine iletilen yayınları ve doğrudan hata olaylarını da takip eder. `PASS` hata 1–6 düzeltmelerinin kontrollerini gösterir; betikte kalan bir `REPRODUCED` senaryosu yoktur. Hata 7–8, `frontend/tests/reconnect.spec.js` ve `initial-connection.spec.js` ile gerçek tarayıcıda; oda girişi zamanlama ve iptal davranışı `room-entry.test.js` ile ayrıca doğrulanır. Hata 9 temiz kurulum, gerçek test komutu, negatif kontrol ve Git/disk bütünlüğüyle doğrulandı. İlk rapordaki dokuz bulgu için açık kalan madde yoktur. Frontend build ve hata 7–8 için yerel tarayıcı/görsel kontroller tamamlandı; bağımsız tip kontrolü veya canlı servis testi yapılmadı.
+
+Geçici doğrulama kopyasını silme komutu otomatik onay denetiminde ilke nedeniyle reddedildi. Test kaynakları geri yüklenmiş kopya `C:\Users\Suat Alper\AppData\Local\Temp\dcs-clean-install-d40cd043f8d7488bbb812dce537f9897` altında kaldı.
 
 ## GitHub public işlemi
 

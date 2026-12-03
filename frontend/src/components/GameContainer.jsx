@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { socket, connectSocket } from '../lib/socket.js';
 import { useTranslation } from '../hooks/useTranslation';
 import LobbyApp from './LobbyApp.jsx';
@@ -19,10 +19,16 @@ export default function GameContainer() {
   const latestRoom = useRef(null);
   const interrupted = useRef(false);
 
+  const handleRoomEntered = useCallback((room) => {
+    if (interrupted.current || !socket.connected) return;
+    latestRoom.current = room;
+    setInitialRoom(room);
+  }, []);
+
   useEffect(() => {
     // Listen for game_started event to switch to arena
     const handleGameStarted = (data) => {
-      if (interrupted.current || !socket.connected) return;
+      if (interrupted.current || !socket.connected || latestRoom.current?.id !== data.room?.id) return;
       console.log('[GAME_CONTAINER] Game started event received!', data);
       console.log('[GAME_CONTAINER] Switching to Arena screen (NO PAGE NAVIGATION)');
       
@@ -35,7 +41,7 @@ export default function GameContainer() {
     socket.on('game_started', handleGameStarted);
 
     const handleRoomStateUpdate = (room) => {
-      if (interrupted.current || !socket.connected) return;
+      if (interrupted.current || !socket.connected || latestRoom.current?.id !== room.id) return;
       latestRoom.current = room;
       if (room.state === 'lobby') {
         setInitialRoom(room);
@@ -95,7 +101,7 @@ export default function GameContainer() {
 
   return (
     <div className="game-container">
-      {currentScreen === 'lobby' && <LobbyApp initialRoom={initialRoom} />}
+      {currentScreen === 'lobby' && <LobbyApp initialRoom={initialRoom} onRoomEntered={handleRoomEntered} />}
       {currentScreen === 'arena' && <ArenaApp initialRoom={initialRoom} />}
     </div>
   );

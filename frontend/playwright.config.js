@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: 'reconnect.spec.js',
+  testMatch: ['reconnect.spec.js', 'initial-connection.spec.js'],
   workers: 1,
   maxFailures: 1,
   timeout: 30000,

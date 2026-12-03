@@ -6,6 +6,7 @@ const URL = process.env.NODE_ENV === 'production' ? 'https://dont-click-same.onr
 // This socket will NOT be disconnected when navigating between Lobby and Arena
 export const socket = io(URL, {
   autoConnect: false,
+  timeout: 10000,
   reconnection: true,
   reconnectionDelay: 1000,
   reconnectionDelayMax: 5000,

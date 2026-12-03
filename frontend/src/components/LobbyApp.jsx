@@ -1,11 +1,14 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { socket, connectSocket } from '../lib/socket.js';
+import { requestRoomEntry } from '../lib/roomEntry.js';
 import { useTranslation } from '../hooks/useTranslation';
 
-export default function LobbyApp({ initialRoom = null }) {
+export default function LobbyApp({ initialRoom = null, onRoomEntered }) {
   const { t } = useTranslation();
   const [room, setRoom] = useState(initialRoom);
   const [error, setError] = useState('');
+  const [connectionError, setConnectionError] = useState('');
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [toast, setToast] = useState(null);
   const [copied, setCopied] = useState(false);
   const [joinCode, setJoinCode] = useState('');
@@ -18,9 +21,8 @@ export default function LobbyApp({ initialRoom = null }) {
 
   useEffect(() => {
     let active = true;
-    let connectionTimer;
-    // Use the singleton connection manager
-    connectSocket();
+    let hasMembership = Boolean(initialRoom);
+    let cancelEntry;
 
     const searchParams = new URLSearchParams(window.location.search);
     const code = searchParams.get('code');
@@ -32,6 +34,7 @@ export default function LobbyApp({ initialRoom = null }) {
 
     // Set up socket event listeners FIRST before any emissions
     const handleRoomStateUpdate = (updatedRoom) => {
+      if (!active || !hasMembership || !socket.connected) return;
       console.log('[LOBBY] Room state updated:', updatedRoom);
       setRoom(updatedRoom);
     };
@@ -53,60 +56,35 @@ export default function LobbyApp({ initialRoom = null }) {
     socket.on('game_started', handleGameStarted);
     socket.on('room_error', handleRoomError);
 
-    // Wait for connection before emitting
-    const emitWhenReady = () => {
-      if (!active) return;
-      if (!socket.connected) {
-        console.log('[LOBBY] Waiting for socket connection...');
-        connectionTimer = setTimeout(emitWhenReady, 100);
-        return;
-      }
-
-      const connectionId = socket.id;
-      if (action === 'create' && !code) {
-        // Create a new room
-        console.log('[LOBBY] Creating room...');
-        socket.emit('create_room', { nickname }, (res) => {
-          if (!active || !socket.connected || socket.id !== connectionId) return;
-          if (res.error) {
-            console.error('[LOBBY] Create room error:', res.error);
-            setError(res.error);
-          } else {
-            console.log('[LOBBY] Room created successfully:', res.room.id);
-            setRoom(res.room);
-            // Update URL with the room code
-            window.history.replaceState(null, '', `?code=${res.room.id}`);
-          }
-        });
-      } else if (code) {
-        // Join an existing room
-        console.log('[LOBBY] Joining room:', code);
-        socket.emit('join_room', { code, nickname }, (res) => {
-          if (!active || !socket.connected || socket.id !== connectionId) return;
-          if (res.error) {
-            console.error('[LOBBY] Join room error:', res.error);
-            setError(res.error);
-          } else {
-            console.log('[LOBBY] Joined room successfully:', code);
-            setRoom(res.room);
-          }
-        });
-      } else {
-        setError('No room code provided. Please go back and create or join a game.');
-      }
-    };
-
     // Returning from an interrupted game keeps the existing socket membership.
     if (initialRoom) {
       setRoom(initialRoom);
+    } else if (code || action === 'create') {
+      cancelEntry = requestRoomEntry({
+        socket, connect: connectSocket, code, nickname,
+        onSuccess: (joinedRoom) => {
+          if (!active) return;
+          hasMembership = true;
+          setRoom(joinedRoom);
+          setError('');
+          setConnectionError('');
+          if (!code) window.history.replaceState(null, '', `?code=${joinedRoom.id}`);
+          onRoomEntered?.(joinedRoom);
+        },
+        onError: (failure) => {
+          if (!active) return;
+          setError(failure.message || '');
+          setConnectionError(failure.key || '');
+        },
+      });
     } else {
-      emitWhenReady();
+      setError('No room code provided. Please go back and create or join a game.');
     }
 
     // Cleanup function - Remove listeners but DO NOT disconnect socket
     return () => {
       active = false;
-      clearTimeout(connectionTimer);
+      cancelEntry?.();
       console.log('[LOBBY] Component unmounting - removing listeners only (socket stays connected)');
       socket.off('room_state_update', handleRoomStateUpdate);
       socket.off('game_started', handleGameStarted);
@@ -116,7 +94,13 @@ export default function LobbyApp({ initialRoom = null }) {
       // The socket must persist during Lobby → Arena transition
       // It will only disconnect when the browser tab/window closes
     };
-  }, [showToast, initialRoom]);
+  }, [showToast, initialRoom, onRoomEntered, connectionAttempt]);
+
+  const retryConnection = () => {
+    setError('');
+    setConnectionError('');
+    setConnectionAttempt(attempt => attempt + 1);
+  };
 
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -154,12 +138,17 @@ export default function LobbyApp({ initialRoom = null }) {
   };
 
   // Error Page
-  if (error) return (
+  if (error || connectionError) return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6">
       <div className="neo-container p-8! text-center max-w-md border-2 border-neoError/30">
         <div className="text-5xl mb-4">💀</div>
         <h2 className="text-neoError text-2xl font-display font-bold mb-2">{t('errorTitle')}</h2>
-        <p className="text-neoError/80 font-body text-lg mb-6">{error}</p>
+        <p role="alert" className="text-neoError/80 font-body text-lg mb-6">{connectionError ? t(connectionError) : error}</p>
+        {connectionError && (
+          <button type="button" onClick={retryConnection} className="neo-button-primary text-base! px-8! py-3! block mx-auto mb-4">
+            {t('retryConnection')}
+          </button>
+        )}
         <a href="/" className="neo-button-primary text-base! px-8! py-3! inline-block">
           {t('returnToMenu')}
         </a>
