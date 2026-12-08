@@ -1,6 +1,6 @@
 import { io } from 'socket.io-client';
 
-const URL = process.env.NODE_ENV === 'production' ? 'https://dont-click-same.onrender.com' : 'http://localhost:3001';
+const URL = import.meta.env.PUBLIC_SOCKET_URL || (import.meta.env.PROD ? 'https://dont-click-same.onrender.com' : 'http://localhost:3001');
 
 // Create a SINGLETON socket instance that persists across component transitions
 // This socket will NOT be disconnected when navigating between Lobby and Arena

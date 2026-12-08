@@ -23,6 +23,10 @@ npm run dev --prefix frontend
 
 Oyun `http://localhost:4321` adresindedir; backend `http://localhost:3001` üzerinde çalışır.
 
+## Yayın ayarları
+
+Frontend dağıtımında `PUBLIC_SOCKET_URL` değişkenini erişilebilir Socket.IO sunucusunun HTTPS adresine ayarlayın. Backend dağıtımında `CLIENT_ORIGINS` değişkenini izin verilen frontend adreslerine ayarlayın; birden fazla adresi virgülle ayırın. Örnek: `https://oyun.vercel.app,http://localhost:4321`. Yeni adresler ayarlanmazsa eski Vercel ve Render adresleri kullanılır.
+
 ## Doğrulama
 
 ```sh
